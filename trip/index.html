@@ -78,6 +78,7 @@
   .btn.ghost{background:#F2F4F6;color:var(--text)}
   .btn + .btn{margin-top:8px}
   .btn.danger{background:#fff;color:var(--danger)}
+  .btn.danger.armed{background:var(--danger);color:#fff}
 
   .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));
     width:calc(100% - 32px);max-width:448px;box-shadow:0 6px 20px rgba(49,130,246,.35)}
@@ -100,6 +101,14 @@
   .hint{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.5}
   .err{color:var(--danger);font-size:14px;font-weight:600;margin-bottom:12px;display:none}
 
+  .acc{padding:10px 0;border-bottom:1px solid var(--line)}
+  .acc:last-child{border-bottom:0}
+  .acc .who{font-size:14px;color:var(--sub);font-weight:600;margin-bottom:6px}
+  .acc .line{display:flex;gap:8px;align-items:center}
+  .acc input{flex:1;min-width:0;border:0;border-bottom:2px solid var(--line);padding:6px 0;font-size:16px;font-weight:600;
+    font-family:inherit;outline:none;border-radius:0}
+  .acc input:focus{border-color:var(--primary)}
+  .mini{border:0;background:#F2F4F6;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
   .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#333D4B;color:#fff;
     padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;
     max-width:calc(100% - 40px)}
@@ -137,6 +146,12 @@
   <section class="card">
     <h2>정산 결과 <small>보낸 뒤 동그라미 체크</small></h2>
     <div id="transfers"></div>
+  </section>
+
+  <section class="card" id="accCard">
+    <h2>받을 계좌</h2>
+    <div id="accounts"></div>
+    <p class="hint">계좌는 이 폰과 공유 링크에만 담기고, 정산 문구에도 같이 들어가요.</p>
   </section>
 
   <section class="card">
@@ -178,9 +193,8 @@
     </div>
     <div class="field">
       <label>누구랑 나누나요</label>
-      <div id="splitSummary" style="font-size:16px;font-weight:600"></div>
-      <button class="link" id="splitToggle">나눌 사람 바꾸기</button>
-      <div class="chips" id="splitChips" style="display:none;margin-top:10px"></div>
+      <div class="chips" id="splitChips"></div>
+      <div class="hint" id="splitSummary"></div>
     </div>
     <button class="btn primary" id="save">저장</button>
     <button class="btn danger" id="del" style="display:none">이 지출 지우기</button>
@@ -292,6 +306,7 @@ function render(){
     S.done[b.dataset.k] = !S.done[b.dataset.k]; save();
   });
 
+  renderAccounts(tr);
   $('ptable').innerHTML = `<div class="row head"><span>이름</span><span>낸 돈</span><span>내야 할 돈</span><span>차액</span></div>` +
     S.members.filter(m=>m.on || paid[m.name]).map(m => {
       const diff = paid[m.name] - owe[m.name];
@@ -300,6 +315,22 @@ function render(){
     }).join('');
 }
 
+function renderAccounts(tr){
+  S.accounts = S.accounts || {};
+  const recv = [...new Set(tr.map(t=>t.to))];
+  $('accCard').style.display = recv.length ? '' : 'none';
+  if(document.activeElement && document.activeElement.classList.contains('accIn')) return;
+  $('accounts').innerHTML = recv.map(n => `<div class="acc"><div class="who">${esc(n)}님이 받을 계좌</div>
+    <div class="line"><input class="accIn" data-n="${esc(n)}" value="${esc(S.accounts[n]||'')}" placeholder="예: 은행 계좌번호" autocomplete="off">
+    <button class="mini" data-n="${esc(n)}">복사</button></div></div>`).join('');
+  $('accounts').querySelectorAll('.accIn').forEach(i => {
+    i.oninput = () => { S.accounts[i.dataset.n] = i.value.trim(); persist(S); };
+    i.onblur = () => render();
+  });
+  $('accounts').querySelectorAll('.mini').forEach(b => b.onclick = () => {
+    const a = S.accounts[b.dataset.n]; a ? copy(a, '계좌번호를 복사했어요') : toast('계좌를 먼저 넣어주세요');
+  });
+}
 function save(){ persist(S); render(); }
 
 /* 시트 */
@@ -319,7 +350,7 @@ function drawForm(){
     form.split = s.length===act.length ? 'all' : s; drawForm();
   });
   const n = sel.length;
-  $('splitSummary').textContent = form.split==='all' ? `참여자 전원 ${n}명 엔빵` : `${sel.join(', ')} ${n}명`;
+  $('splitSummary').textContent = form.split==='all' ? `전원 ${n}명 엔빵이에요. 빠지는 사람만 눌러서 빼주세요.` : `${n}명이 나눠요. 다시 누르면 넣을 수 있어요.`;
   $('memo').placeholder = form.cat==='food' ? '예: 돼지국밥 점심' : form.cat==='fuel' ? '예: 주유소' : form.cat==='drink' ? '예: 카페' : `예: ${CATS[form.cat].name}`;
 }
 function openSheet(id){
@@ -331,7 +362,7 @@ function openSheet(id){
   $('sheetTitle').textContent = e ? '지출 고치기' : '지출 추가';
   $('del').style.display = e ? 'block' : 'none';
   $('err').style.display = 'none';
-  $('splitChips').style.display = 'none';
+  resetDel();
   drawForm();
   $('sheetWrap').classList.add('open');
   if(!e) setTimeout(()=>$('amt').focus(), 250);
@@ -340,9 +371,6 @@ function closeSheet(){ $('sheetWrap').classList.remove('open'); }
 $('amt').oninput = () => {
   const v = $('amt').value.replace(/[^0-9]/g,'');
   $('amt').value = v ? (+v).toLocaleString('ko-KR') : '';
-};
-$('splitToggle').onclick = () => {
-  const s = $('splitChips'); s.style.display = s.style.display==='none' ? 'flex' : 'none';
 };
 $('save').onclick = () => {
   const amount = +$('amt').value.replace(/[^0-9]/g,'');
@@ -355,8 +383,14 @@ $('save').onclick = () => {
   else S.expenses.push({id:'e'+Date.now(), ...data});
   save(); closeSheet(); toast(editId ? '고쳤어요' : '추가했어요');
 };
+let delArm = null;
+function resetDel(){ clearTimeout(delArm); delArm = null; $('del').textContent = '이 지출 지우기'; $('del').classList.remove('armed'); }
 $('del').onclick = () => {
-  if(!confirm('이 지출을 지울까요?')) return;
+  if(!delArm){
+    $('del').textContent = '한 번 더 누르면 지워져요'; $('del').classList.add('armed');
+    delArm = setTimeout(resetDel, 3000); return;
+  }
+  resetDel();
   S.expenses = S.expenses.filter(x=>x.id!==editId); save(); closeSheet(); toast('지웠어요');
 };
 $('cancel').onclick = closeSheet; $('dim').onclick = closeSheet;
@@ -382,6 +416,7 @@ $('copyText').onclick = () => {
     '',
     '보낼 돈',
     ...(tr.length ? tr.map(t => `${t.from} → ${t.to} ${won(t.amount)}${S.done[`${t.from}>${t.to}>${t.amount}`]?' (완료)':''}`) : ['없음']),
+    ...(()=>{ const acc=[...new Set(tr.map(t=>t.to))].filter(n=>(S.accounts||{})[n]).map(n=>`${n}: ${S.accounts[n]}`); return acc.length?['','받을 계좌',...acc]:[]; })(),
     '',
     '내역 보기: ' + shareLink()
   ];

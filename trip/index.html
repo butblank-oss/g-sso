@@ -3,33 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>부산 여행 정산</title>
-<meta property="og:title" content="부산 여행 정산 (12/21 월)">
-<meta property="og:description" content="렌트카부터 모든 지출 엔빵">
+<title>여행 정산</title>
+<meta property="og:title" content="여행 정산">
+<meta property="og:description" content="링크를 받은 사람만 볼 수 있는 엔빵 정산">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root{
     --bg:#F4F5F7; --card:#fff; --text:#191F28; --sub:#6B7684; --line:#E5E8EB;
-    --primary:#3182F6; --primary-weak:#E8F3FF; --done:#00A86B; --danger:#F04452;
-    --r:16px; --gap:16px;
+    --primary:#3182F6; --primary-weak:#E8F3FF; --done:#00A86B; --done-weak:#E6F7F0; --danger:#F04452;
+    --r:16px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--text);
     -webkit-font-smoothing:antialiased;padding-bottom:110px}
-  .wrap{max-width:480px;margin:0 auto;padding:20px 16px}
+  .wrap{max-width:480px;margin:0 auto;padding:16px}
+  .view{display:none} .view.on{display:block}
+  .back{background:none;border:0;color:var(--sub);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;padding:6px 0}
   header{padding:8px 4px 20px}
   header .date{font-size:14px;color:var(--sub);font-weight:600}
   header h1{font-size:24px;font-weight:800;margin-top:4px}
   header p{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.5}
 
   .card{background:var(--card);border-radius:var(--r);padding:20px;margin-bottom:12px}
-  .card h2{font-size:17px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+  .card h2{font-size:17px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   .card h2 small{font-size:13px;color:var(--sub);font-weight:500}
+
+  .banner{border-radius:var(--r);padding:16px 20px;margin-bottom:12px;background:var(--done-weak);color:#00754A}
+  .banner b{display:block;font-size:17px;font-weight:800}
+  .banner span{font-size:14px;font-weight:600}
 
   .big{font-size:30px;font-weight:800;letter-spacing:-.5px}
   .big-label{font-size:14px;color:var(--sub);font-weight:600}
   .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
-  .sumgrid{display:flex;gap:24px;margin-top:4px}
+  .sumgrid{display:flex;gap:24px}
   .sumgrid > div{flex:1}
   .cats{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
   .cats .row{padding:6px 0;font-size:15px}
@@ -44,9 +50,11 @@
     font-weight:600;color:var(--text);cursor:pointer;font-family:inherit}
   .chip.on{border-color:var(--primary);background:var(--primary-weak);color:var(--primary)}
   .chip.off{color:#B0B8C1;border-style:dashed}
+  .chip:disabled{cursor:default}
 
   .exp{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
   .exp:last-child{border-bottom:0}
+  .ro .exp{cursor:default}
   .exp .mid{flex:1;min-width:0}
   .exp .t{font-size:16px;font-weight:600}
   .exp .s{font-size:13px;color:var(--sub);margin-top:3px}
@@ -62,8 +70,9 @@
   .tr .amt{font-size:17px;font-weight:800}
   .tr.done .mid,.tr.done .amt{color:#B0B8C1;text-decoration:line-through}
   .check{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;cursor:pointer;flex-shrink:0;
-    display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800}
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800;font-family:inherit}
   .tr.done .check{background:var(--done);border-color:var(--done)}
+  .check:disabled{cursor:default}
 
   .ptable .row{padding:8px 0;font-size:14px;border-bottom:1px solid var(--line)}
   .ptable .row:last-child{border-bottom:0}
@@ -72,32 +81,46 @@
   .ptable .head span{color:var(--sub);font-weight:500 !important}
   .plus{color:var(--primary)} .minus{color:var(--danger)}
 
+  .item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:last-child{border-bottom:0}
+  .item .mid{flex:1;min-width:0}
+  .item .t{font-size:17px;font-weight:700}
+  .item .s{font-size:13px;color:var(--sub);margin-top:4px}
+  .item .amt{font-size:16px;font-weight:700}
+
   .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:16px;font-weight:700;
     font-family:inherit;cursor:pointer}
   .btn.primary{background:var(--primary);color:#fff}
+  .btn.green{background:var(--done);color:#fff}
   .btn.ghost{background:#F2F4F6;color:var(--text)}
   .btn + .btn{margin-top:8px}
   .btn.danger{background:#fff;color:var(--danger)}
-  .btn.danger.armed{background:var(--danger);color:#fff}
+  .btn.armed{background:var(--danger) !important;color:#fff !important}
+  .textbtn{background:none;border:0;color:var(--sub);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;padding:10px 4px}
+  .textbtn.armed{color:var(--danger) !important}
 
   .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));
-    width:calc(100% - 32px);max-width:448px;box-shadow:0 6px 20px rgba(49,130,246,.35)}
+    width:calc(100% - 32px);max-width:448px;box-shadow:0 6px 20px rgba(49,130,246,.35);z-index:5}
 
-  /* 시트 */
   .dim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10}
-  .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;z-index:11;
-    max-width:480px;margin:0 auto;padding:24px 20px max(20px,env(safe-area-inset-bottom));
-    transform:translateY(100%);transition:transform .25s ease,visibility .25s;visibility:hidden;max-height:92vh;overflow-y:auto}
   .open .dim{display:block}
-  .open .sheet{transform:translateY(0);visibility:visible}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;z-index:11;
+    max-width:480px;margin:0 auto;display:flex;flex-direction:column;max-height:92vh;
+    transform:translateY(100%);transition:transform .25s ease,visibility .25s;visibility:hidden}
+  .sheet .body{overflow-y:auto;padding:24px 20px 8px}
+  .sheet .foot{padding:12px 20px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .sheet.open{transform:translateY(0);visibility:visible}
   .sheet h3{font-size:20px;font-weight:800;margin-bottom:20px}
   .field{margin-bottom:20px}
   .field label{display:block;font-size:14px;color:var(--sub);font-weight:600;margin-bottom:8px}
   .field input{width:100%;border:0;border-bottom:2px solid var(--line);padding:8px 0;font-size:22px;font-weight:700;
-    font-family:inherit;outline:none;color:var(--text);border-radius:0}
+    font-family:inherit;outline:none;color:var(--text);border-radius:0;background:none}
   .field input:focus{border-color:var(--primary)}
   .field input.small{font-size:17px;font-weight:600}
-  .link{background:none;border:0;color:var(--primary);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;padding:4px 0}
+  .addline{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .addline input{flex:1;min-width:0;border:0;border-bottom:2px solid var(--line);padding:6px 0;font-size:16px;font-weight:600;
+    font-family:inherit;outline:none;border-radius:0;background:none}
+  .addline input:focus{border-color:var(--primary)}
   .hint{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.5}
   .err{color:var(--danger);font-size:14px;font-weight:600;margin-bottom:12px;display:none}
 
@@ -106,9 +129,11 @@
   .acc .who{font-size:14px;color:var(--sub);font-weight:600;margin-bottom:6px}
   .acc .line{display:flex;gap:8px;align-items:center}
   .acc input{flex:1;min-width:0;border:0;border-bottom:2px solid var(--line);padding:6px 0;font-size:16px;font-weight:600;
-    font-family:inherit;outline:none;border-radius:0}
+    font-family:inherit;outline:none;border-radius:0;background:none}
   .acc input:focus{border-color:var(--primary)}
+  .acc input:disabled{border-color:transparent;color:var(--text)}
   .mini{border:0;background:#F2F4F6;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
+
   .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#333D4B;color:#fff;
     padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;
     max-width:calc(100% - 40px)}
@@ -118,89 +143,137 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="date">2026년 12월 21일 (월) · 부산</div>
-    <h1>부산 여행 정산</h1>
-    <p>KTX는 각자 부담, 부산 도착 후 렌트카부터 모든 지출은 엔빵이에요.</p>
-  </header>
 
-  <section class="card">
-    <div class="sumgrid">
-      <div><div class="big-label">총지출</div><div class="big" id="total">0원</div></div>
-      <div><div class="big-label">1인당</div><div class="big" id="per">0원</div></div>
+  <!-- 정산 기록 -->
+  <div class="view" id="vList">
+    <header>
+      <div class="date">이 폰에 저장된 정산</div>
+      <h1>내 정산 기록</h1>
+      <p>링크로 받은 정산도 여기에 함께 쌓여요. 누르면 내역을 볼 수 있어요.</p>
+    </header>
+    <section class="card">
+      <h2>진행 중 <small id="openCount"></small></h2>
+      <div id="openList"></div>
+    </section>
+    <section class="card">
+      <h2>정산 완료 <small id="doneCount"></small></h2>
+      <div id="doneList"></div>
+    </section>
+  </div>
+
+  <!-- 정산 상세 -->
+  <div class="view" id="vDetail">
+    <button class="back" id="toList">‹ 내 정산 기록</button>
+    <header>
+      <div class="date" id="hDate"></div>
+      <h1 id="hTitle"></h1>
+      <p id="hDesc"></p>
+    </header>
+
+    <div class="banner" id="doneBanner" style="display:none">
+      <b>정산 완료</b>
+      <span id="doneWhen"></span>
+      <div><button class="textbtn" id="reopen" style="color:#00754A;padding-left:0">다시 열기</button></div>
     </div>
-    <div class="cats" id="cats"></div>
-  </section>
 
-  <section class="card">
-    <h2>함께 가는 사람 <small id="memCount"></small></h2>
-    <div class="chips" id="members"></div>
-    <div class="hint">미정인 분은 눌러서 참여로 바꾸면 모든 지출이 다시 나눠져요.</div>
-  </section>
+    <section class="card">
+      <div class="sumgrid">
+        <div><div class="big-label">총지출</div><div class="big" id="total">0원</div></div>
+        <div><div class="big-label">1인당</div><div class="big" id="per">0원</div></div>
+      </div>
+      <div class="cats" id="cats"></div>
+    </section>
 
-  <section class="card">
-    <h2>지출 내역 <small>눌러서 고치기</small></h2>
-    <div id="list"></div>
-  </section>
+    <section class="card">
+      <h2>함께 하는 사람 <small id="memCount"></small></h2>
+      <div class="chips" id="members"></div>
+      <div id="memEdit">
+        <div class="addline"><input id="newMem" placeholder="이름 추가" autocomplete="off"><button class="mini" id="addMem">추가</button></div>
+        <div class="hint">눌러서 참여와 미정을 바꿔요. 바꾸면 모든 지출이 다시 나눠져요.</div>
+      </div>
+    </section>
 
-  <section class="card">
-    <h2>정산 결과 <small>보낸 뒤 동그라미 체크</small></h2>
-    <div id="transfers"></div>
-  </section>
+    <section class="card">
+      <h2>지출 내역 <small id="listHint">눌러서 고치기</small></h2>
+      <div id="list"></div>
+    </section>
 
-  <section class="card" id="accCard">
-    <h2>받을 계좌</h2>
-    <div id="accounts"></div>
-    <p class="hint">계좌는 이 폰과 공유 링크에만 담기고, 정산 문구에도 같이 들어가요.</p>
-  </section>
+    <section class="card">
+      <h2>정산 결과 <small id="trHint">보낸 뒤 동그라미 체크</small></h2>
+      <div id="transfers"></div>
+    </section>
 
-  <section class="card">
-    <h2>사람별 내역</h2>
-    <div class="ptable" id="ptable"></div>
-  </section>
+    <section class="card" id="accCard">
+      <h2>받을 계좌</h2>
+      <div id="accounts"></div>
+      <p class="hint">계좌는 이 폰과 공유 주소에만 담기고, 정산 문구에도 같이 들어가요.</p>
+    </section>
 
-  <section class="card">
-    <button class="btn ghost" id="copyText">단톡방용 정산 문구 복사</button>
-    <button class="btn ghost" id="copyLink">지금 내역 담긴 링크 복사</button>
-    <p class="hint">내역은 이 폰에 저장돼요. 지출을 추가한 뒤에는 링크를 다시 복사해서 단톡방에 올려주세요. 링크를 연 사람에게 같은 내역이 보여요.</p>
-  </section>
+    <section class="card">
+      <h2>사람별 내역</h2>
+      <div class="ptable" id="ptable"></div>
+    </section>
 
-  <p class="note">끝전은 10원 단위로 내려서 계산하고, 남는 몇 원은 받는 사람이 부담해요.</p>
+    <section class="card">
+      <h2>공유</h2>
+      <button class="btn ghost" id="copyText">단톡방용 정산 문구 복사</button>
+      <button class="btn ghost" id="copyLink">이 정산 주소 복사</button>
+      <p class="hint" id="shareHint"></p>
+    </section>
+
+    <section class="card" id="closeCard">
+      <button class="btn green" id="closeBtn">정산 완료하기</button>
+      <p class="hint">완료하면 내역이 잠기고 기록으로 남아요. 필요하면 다시 열 수 있어요.</p>
+    </section>
+
+    <p class="note">끝전은 10원 단위로 내려서 계산하고, 남는 몇 원은 받는 사람이 부담해요.</p>
+    <div><button class="textbtn" id="delTrip">이 정산 지우기</button></div>
+  </div>
 </div>
 
-<button class="btn primary fab" id="addBtn">지출 추가</button>
+<button class="btn primary fab" id="fab">지출 추가</button>
 
-<div id="sheetWrap">
-  <div class="dim" id="dim"></div>
-  <div class="sheet" role="dialog" aria-modal="true">
+<div id="dimWrap"><div class="dim" id="dim"></div></div>
+
+<!-- 지출 시트 -->
+<div class="sheet" id="expSheet" role="dialog" aria-modal="true">
+  <div class="body">
     <h3 id="sheetTitle">지출 추가</h3>
     <div class="err" id="err"></div>
-    <div class="field">
-      <label>무엇에 썼나요</label>
-      <div class="chips" id="catChips"></div>
-    </div>
-    <div class="field">
-      <label for="amt">금액</label>
-      <input id="amt" inputmode="numeric" placeholder="0원" autocomplete="off">
-    </div>
-    <div class="field">
-      <label for="memo">내용 (선택)</label>
-      <input id="memo" class="small" placeholder="예: 돼지국밥 점심" autocomplete="off">
-    </div>
-    <div class="field">
-      <label>누가 결제했나요</label>
-      <div class="chips" id="payChips"></div>
-    </div>
-    <div class="field">
-      <label>누구랑 나누나요</label>
-      <div class="chips" id="splitChips"></div>
-      <div class="hint" id="splitSummary"></div>
-    </div>
-    <button class="btn primary" id="save">저장</button>
+    <div class="field"><label>무엇에 썼나요</label><div class="chips" id="catChips"></div></div>
+    <div class="field"><label for="amt">금액</label><input id="amt" inputmode="numeric" placeholder="0원" autocomplete="off"></div>
+    <div class="field"><label for="memo">내용 (선택)</label><input id="memo" class="small" placeholder="예: 돼지국밥 점심" autocomplete="off"></div>
+    <div class="field"><label>누가 결제했나요</label><div class="chips" id="payChips"></div></div>
+    <div class="field"><label>누구랑 나누나요</label><div class="chips" id="splitChips"></div><div class="hint" id="splitSummary"></div></div>
     <button class="btn danger" id="del" style="display:none">이 지출 지우기</button>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="save">저장</button>
     <button class="btn ghost" id="cancel">닫기</button>
   </div>
 </div>
+
+<!-- 새 정산 시트 -->
+<div class="sheet" id="newSheet" role="dialog" aria-modal="true">
+  <div class="body">
+    <h3>새 정산 만들기</h3>
+    <div class="err" id="nErr"></div>
+    <div class="field"><label for="nTitle">정산 이름</label><input id="nTitle" class="small" placeholder="예: 강릉 여행" autocomplete="off"></div>
+    <div class="field"><label for="nDate">날짜</label><input id="nDate" type="date" class="small"></div>
+    <div class="field"><label for="nDesc">나누는 기준 (선택)</label><input id="nDesc" class="small" placeholder="예: 숙소부터 모든 지출 엔빵" autocomplete="off"></div>
+    <div class="field">
+      <label>함께 하는 사람</label>
+      <div class="chips" id="nMembers"></div>
+      <div class="addline"><input id="nNewMem" placeholder="이름 추가" autocomplete="off"><button class="mini" id="nAddMem">추가</button></div>
+      <div class="hint">지난 정산 멤버를 미리 넣어뒀어요. 눌러서 뺄 수 있어요.</div>
+    </div>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="nSave">만들기</button>
+    <button class="btn ghost" id="nCancel">닫기</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -211,51 +284,102 @@ const CATS = {
   drink:{name:'음료비', color:'#A0612B', short:'음'},
   etc:{name:'기타',    color:'#8B95A1', short:'기'}
 };
-const KEY = 'g-sso-trip-busan-20261221';
-const DEFAULT = {
-  members:[
-    {name:'지쏘', on:true},{name:'시아', on:true},{name:'뿔쏘', on:true},
-    {name:'하마', on:true},{name:'두둥', on:false}
-  ],
-  expenses:[{id:'e1', cat:'rent', amount:78900, memo:'부산 렌트카', payer:'지쏘', split:'all', pre:true}],
-  done:{}
-};
-
-const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
-
-function load(){
-  const m = location.hash.match(/d=([^&]+)/);
-  if(m){ try{ const d = dec(m[1]); persist(d); history.replaceState(null,'',location.pathname); return d; }catch(e){} }
-  try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
-  return JSON.parse(JSON.stringify(DEFAULT));
-}
-function persist(d){ try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
-let S = load();
-
-const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
-const active = () => S.members.filter(m=>m.on).map(m=>m.name);
-const sharers = e => e.split === 'all' ? active() : e.split.filter(n => active().includes(n));
+const STORE = 'g-sso-trip-v2', OLD = 'g-sso-trip-busan-20261221';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
+const rid = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return Array.from(a, b => b.toString(36).padStart(2,'0')).join(''); };
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtDate = s => { if(!s) return ''; const d = new Date(s+'T00:00:00'); return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; };
+const fmtWhen = t => { const d = new Date(t); return `${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 
+/* ---------- 주소에 담기 (압축) ---------- */
+const b64u = bytes => { let s=''; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const unb64u = s => { const bin = atob(s.replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
+async function pack(obj){
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){
+    try{ const buf = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+      return 'z' + b64u(new Uint8Array(buf)); }catch(e){}
+  }
+  return 'p' + b64u(raw);
+}
+async function unpack(s){
+  const kind = s[0], bytes = unb64u(s.slice(1));
+  if(kind === 'z'){
+    const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return JSON.parse(new TextDecoder().decode(buf));
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+const shareable = t => { const {id,title,date,desc,members,expenses,done,accounts,status,closedAt,createdAt,updatedAt} = t;
+  return {v:2,id,title,date,desc,members,expenses,done,accounts,status,closedAt,createdAt,updatedAt}; };
+const linkCache = {};
+async function linkFor(t){
+  const key = t.id + ':' + t.updatedAt;
+  if(!linkCache[key]) linkCache[key] = location.origin + location.pathname + '#s=' + await pack(shareable(t));
+  return linkCache[key];
+}
+
+/* ---------- 저장 ---------- */
+let DB = {list:[], cur:null};
+function persist(){ try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){} }
+function busan(old){
+  return {id:'busan-20261221', title:'부산 여행 정산', date:'2026-12-21',
+    desc:'KTX는 각자 부담, 부산 도착 후 렌트카부터 모든 지출은 엔빵이에요.',
+    members: old?.members || [{name:'지쏘',on:true},{name:'시아',on:true},{name:'뿔쏘',on:true},{name:'하마',on:true},{name:'두둥',on:false}],
+    expenses: old?.expenses || [{id:'e1', cat:'rent', amount:78900, memo:'부산 렌트카', payer:'지쏘', split:'all', pre:true}],
+    done: old?.done || {}, accounts: old?.accounts || {}, status:'open', createdAt:Date.now(), updatedAt:Date.now()};
+}
+async function boot(){
+  try{ const s = localStorage.getItem(STORE); if(s) DB = JSON.parse(s); }catch(e){}
+  if(!DB.list.length && !location.hash.startsWith('#s=')){
+    let old = null; try{ old = JSON.parse(localStorage.getItem(OLD)); }catch(e){}
+    DB.list.push(busan(old)); DB.cur = DB.list[0].id;
+  }
+  let v = DB.cur ? 'detail' : 'list';
+  const h = location.hash;
+  try{
+    if(h.startsWith('#s=')){
+      const inc = await unpack(h.slice(3));
+      const i = DB.list.findIndex(x => x.id === inc.id);
+      if(i < 0) DB.list.unshift(inc);
+      else if((inc.updatedAt||0) >= (DB.list[i].updatedAt||0)) DB.list[i] = inc;
+      DB.cur = inc.id; v = 'detail';
+      toast('공유받은 정산을 열었어요');
+    } else if(h.startsWith('#d=')){  // 예전 주소 형식
+      const d = JSON.parse(decodeURIComponent(escape(atob(h.slice(3).replace(/-/g,'+').replace(/_/g,'/')))));
+      const b = DB.list.find(x => x.title === '부산 여행 정산') || DB.list[0];
+      Object.assign(b, {members:d.members, expenses:d.expenses, done:d.done||{}, accounts:d.accounts||{}, updatedAt:Date.now()});
+      DB.cur = b.id; v = 'detail';
+    }
+  }catch(e){ toast('주소가 잘렸거나 잘못됐어요. 주소를 다시 받아주세요.'); }
+  if(h) history.replaceState(null, '', location.pathname);
+  go(v);
+}
+
+/* ---------- 계산 ---------- */
+let S = null;
+const closed = () => S && S.status === 'closed';
+const active = () => S.members.filter(m=>m.on).map(m=>m.name);
+const sharers = e => e.split === 'all' ? active() : e.split.filter(n => active().includes(n));
+const totalOf = t => t.expenses.reduce((a,e)=>a+e.amount,0);
+const trKey = t => `${t.from}>${t.to}>${t.amount}`;
 function compute(){
   const names = S.members.map(m=>m.name);
   const paid = {}, owe = {};
   names.forEach(n=>{paid[n]=0; owe[n]=0;});
   S.expenses.forEach(e=>{
     const who = sharers(e); if(!who.length) return;
-    paid[e.payer] += e.amount;
+    paid[e.payer] = (paid[e.payer]||0) + e.amount;
     who.forEach(n => owe[n] += e.amount / who.length);
   });
-  // 최소 송금: 많이 받을 사람과 많이 보낼 사람부터 짝짓기
   const cred = [], debt = [];
   names.forEach(n=>{ const b = paid[n]-owe[n]; if(b>0.5) cred.push({n,b}); else if(b<-0.5) debt.push({n,b:-b}); });
   cred.sort((a,b)=>b.b-a.b); debt.sort((a,b)=>b.b-a.b);
   const tr = []; let i=0,j=0;
   while(i<debt.length && j<cred.length){
-    const x = Math.min(debt[i].b, cred[j].b);
-    const amt = Math.floor(x/10)*10;
+    const x = Math.min(debt[i].b, cred[j].b), amt = Math.floor(x/10)*10;
     if(amt>0) tr.push({from:debt[i].n, to:cred[j].n, amount:amt});
     debt[i].b -= x; cred[j].b -= x;
     if(debt[i].b<0.5) i++; if(cred[j].b<0.5) j++;
@@ -263,9 +387,52 @@ function compute(){
   return {paid, owe, tr};
 }
 
-function render(){
-  const total = S.expenses.reduce((a,e)=>a+e.amount,0);
-  const act = active();
+/* ---------- 화면 전환 ---------- */
+let view = 'list';
+function go(v, id){
+  if(id) DB.cur = id;
+  if(v === 'list') DB.cur = null;
+  S = DB.list.find(x => x.id === DB.cur) || null;
+  view = (v === 'detail' && S) ? 'detail' : 'list';
+  $('vList').classList.toggle('on', view==='list');
+  $('vDetail').classList.toggle('on', view==='detail');
+  persist(); render(); window.scrollTo(0,0);
+}
+$('toList').onclick = () => go('list');
+function render(){ view === 'list' ? renderList() : renderDetail(); }
+
+function renderList(){
+  document.body.classList.remove('ro'); document.title = '내 정산 기록';
+  const fab = $('fab'); fab.textContent = '새 정산 만들기'; fab.style.display = ''; fab.onclick = openNew;
+  const sorted = [...DB.list].sort((a,b) => (b.date||'').localeCompare(a.date||'') || b.createdAt - a.createdAt);
+  const row = t => { const n = t.members.filter(m=>m.on).length;
+    return `<div class="item" data-id="${t.id}"><div class="mid"><div class="t">${esc(t.title)}</div>
+      <div class="s">${fmtDate(t.date)} · ${n}명${t.status==='closed'?` · <span style="white-space:nowrap">${fmtWhen(t.closedAt)} 완료</span>`:''}</div></div>
+      <div class="amt">${won(totalOf(t))}</div></div>`; };
+  const open = sorted.filter(t=>t.status!=='closed'), done = sorted.filter(t=>t.status==='closed');
+  $('openList').innerHTML = open.map(row).join('') || '<div class="empty">진행 중인 정산이 없어요</div>';
+  $('doneList').innerHTML = done.map(row).join('') || '<div class="empty">완료한 정산이 아직 없어요</div>';
+  $('openCount').textContent = `${open.length}건`; $('doneCount').textContent = `${done.length}건`;
+  document.querySelectorAll('#vList .item').forEach(el => el.onclick = () => go('detail', el.dataset.id));
+}
+
+function renderDetail(){
+  const ro = closed();
+  document.body.classList.toggle('ro', ro);
+  $('hDate').textContent = fmtDate(S.date);
+  $('hTitle').textContent = S.title;
+  $('hDesc').textContent = S.desc || ''; $('hDesc').style.display = S.desc ? '' : 'none';
+  document.title = S.title;
+
+  $('doneBanner').style.display = ro ? '' : 'none';
+  if(ro) $('doneWhen').textContent = `${fmtWhen(S.closedAt)}에 완료했어요. 내역은 잠겨 있어요.`;
+  $('closeCard').style.display = ro ? 'none' : '';
+  $('memEdit').style.display = ro ? 'none' : '';
+  $('listHint').textContent = ro ? '' : '눌러서 고치기';
+  $('trHint').textContent = ro ? '' : '보낸 뒤 동그라미 체크';
+  const fab = $('fab'); fab.textContent = '지출 추가'; fab.style.display = ro ? 'none' : ''; fab.onclick = () => openSheet();
+
+  const total = totalOf(S), act = active();
   $('total').textContent = won(total);
   $('per').textContent = act.length ? won(Math.floor(total/act.length/10)*10) : '0원';
   $('memCount').textContent = `${act.length}명 참여`;
@@ -277,83 +444,121 @@ function render(){
   ).join('') || '<div class="empty">아직 지출이 없어요</div>';
 
   $('members').innerHTML = S.members.map((m,i) =>
-    `<button class="chip ${m.on?'on':'off'}" data-i="${i}">${esc(m.name)}${m.on?'':' (미정)'}</button>`).join('');
-  $('members').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    `<button class="chip ${m.on?'on':'off'}" data-i="${i}" ${ro?'disabled':''}>${esc(m.name)}${m.on?'':' (미정)'}</button>`).join('');
+  if(!ro) $('members').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     const m = S.members[+b.dataset.i];
-    if(m.on && active().length<=1) return;
+    if(m.on && active().length<=1) return toast('한 명은 꼭 참여해야 해요');
     m.on = !m.on; save(); toast(`${m.name}님 ${m.on?'참여로':'미정으로'} 바꿨어요. 금액을 다시 나눴어요.`);
   });
 
   $('list').innerHTML = S.expenses.length ? S.expenses.map(e => {
-    const who = sharers(e), c = CATS[e.cat];
+    const who = sharers(e), c = CATS[e.cat] || CATS.etc;
     const each = who.length ? Math.floor(e.amount/who.length/10)*10 : 0;
     const splitTxt = e.split==='all' ? `${who.length}명 엔빵` : `${who.join('·')} ${who.length}명`;
     return `<div class="exp" data-id="${e.id}">
       <span class="dot" style="background:${c.color}">${c.short}</span>
       <div class="mid"><div class="t">${esc(e.memo||c.name)}${e.pre?'<span class="badge">미리 결제</span>':''}</div>
-      <div class="s">${esc(e.payer)} 결제 · ${splitTxt} · 1인 ${won(each)}</div></div>
+      <div class="s">${esc(e.payer)} 결제 · ${esc(splitTxt)} · 1인 ${won(each)}</div></div>
       <div class="amt">${won(e.amount)}</div></div>`;
-  }).join('') : '<div class="empty">아래 지출 추가 버튼으로 기록해요</div>';
-  $('list').querySelectorAll('.exp').forEach(el => el.onclick = () => openSheet(el.dataset.id));
+  }).join('') : `<div class="empty">${ro?'지출이 없어요':'아래 지출 추가 버튼으로 기록해요'}</div>`;
+  if(!ro) $('list').querySelectorAll('.exp').forEach(el => el.onclick = () => openSheet(el.dataset.id));
 
   const {paid, owe, tr} = compute();
   $('transfers').innerHTML = tr.length ? tr.map(t => {
-    const k = `${t.from}>${t.to}>${t.amount}`, d = S.done[k];
-    return `<div class="tr ${d?'done':''}"><button class="check" data-k="${esc(k)}" aria-label="송금 완료">${d?'✓':''}</button>
+    const k = trKey(t), d = S.done[k];
+    return `<div class="tr ${d?'done':''}"><button class="check" data-k="${esc(k)}" aria-label="송금 완료" ${ro?'disabled':''}>${d?'✓':''}</button>
       <div class="mid"><b>${esc(t.from)}</b> → <b>${esc(t.to)}</b></div><div class="amt">${won(t.amount)}</div></div>`;
   }).join('') : '<div class="empty">주고받을 돈이 없어요</div>';
-  $('transfers').querySelectorAll('.check').forEach(b => b.onclick = () => {
-    S.done[b.dataset.k] = !S.done[b.dataset.k]; save();
-  });
+  if(!ro) $('transfers').querySelectorAll('.check').forEach(b => b.onclick = () => { S.done[b.dataset.k] = !S.done[b.dataset.k]; save(); });
 
-  renderAccounts(tr);
+  renderAccounts(tr, ro);
+
   $('ptable').innerHTML = `<div class="row head"><span>이름</span><span>낸 돈</span><span>내야 할 돈</span><span>차액</span></div>` +
     S.members.filter(m=>m.on || paid[m.name]).map(m => {
       const diff = paid[m.name] - owe[m.name];
       return `<div class="row"><span>${esc(m.name)}</span><span>${won(paid[m.name])}</span><span>${won(owe[m.name])}</span>
       <span class="${diff>0.5?'plus':diff<-0.5?'minus':''}">${diff>0.5?'+':''}${won(diff)}</span></div>`;
     }).join('');
+
+  $('shareHint').textContent = ro
+    ? '완료된 정산 주소예요. 이 주소를 받은 사람만 내역을 볼 수 있어요.'
+    : '이 주소를 받은 사람만 이 정산을 볼 수 있어요. 지출을 고친 뒤에는 주소를 다시 복사해서 올려주세요.';
+
+  const left = tr.filter(t => !S.done[trKey(t)]).length;
+  resetArm($('closeBtn'), '정산 완료하기');
+  $('closeBtn').dataset.armText = left ? `안 보낸 송금 ${left}건이 있어요. 한 번 더 누르면 완료` : '한 번 더 누르면 정산이 완료돼요';
+  resetArm($('delTrip'), '이 정산 지우기');
+  resetArm($('reopen'), '다시 열기');
+  linkFor(S);
 }
 
-function renderAccounts(tr){
+function renderAccounts(tr, ro){
   S.accounts = S.accounts || {};
   const recv = [...new Set(tr.map(t=>t.to))];
   $('accCard').style.display = recv.length ? '' : 'none';
   if(document.activeElement && document.activeElement.classList.contains('accIn')) return;
   $('accounts').innerHTML = recv.map(n => `<div class="acc"><div class="who">${esc(n)}님이 받을 계좌</div>
-    <div class="line"><input class="accIn" data-n="${esc(n)}" value="${esc(S.accounts[n]||'')}" placeholder="예: 은행 계좌번호" autocomplete="off">
+    <div class="line"><input class="accIn" data-n="${esc(n)}" value="${esc(S.accounts[n]||'')}" placeholder="${ro?'계좌 없음':'예: 은행 계좌번호'}" autocomplete="off" ${ro?'disabled':''}>
     <button class="mini" data-n="${esc(n)}">복사</button></div></div>`).join('');
   $('accounts').querySelectorAll('.accIn').forEach(i => {
-    i.oninput = () => { S.accounts[i.dataset.n] = i.value.trim(); persist(S); };
+    i.oninput = () => { S.accounts[i.dataset.n] = i.value.trim(); S.updatedAt = Date.now(); persist(); };
     i.onblur = () => render();
   });
   $('accounts').querySelectorAll('.mini').forEach(b => b.onclick = () => {
     const a = S.accounts[b.dataset.n]; a ? copy(a, '계좌번호를 복사했어요') : toast('계좌를 먼저 넣어주세요');
   });
 }
-function save(){ persist(S); render(); }
 
-/* 시트 */
-let editId = null, form = {};
+function save(){ S.updatedAt = Date.now(); persist(); render(); }
+
+/* ---------- 두 번 눌러 확정 (브라우저 확인창 대신) ---------- */
+const armTimers = new Map();
+function resetArm(btn, text){ clearTimeout(armTimers.get(btn)); armTimers.delete(btn); btn.classList.remove('armed'); if(text) btn.textContent = text; }
+function twoTap(btn, normal, armedText, action){
+  btn.onclick = () => {
+    if(!armTimers.has(btn)){
+      btn.textContent = btn.dataset.armText || armedText; btn.classList.add('armed');
+      armTimers.set(btn, setTimeout(() => resetArm(btn, normal), 3000)); return;
+    }
+    resetArm(btn, normal); action();
+  };
+}
+twoTap($('closeBtn'), '정산 완료하기', '한 번 더 누르면 정산이 완료돼요', () => {
+  S.status = 'closed'; S.closedAt = Date.now(); save(); window.scrollTo(0,0); toast('정산을 완료했어요. 기록으로 남겼어요.');
+});
+twoTap($('reopen'), '다시 열기', '한 번 더 누르면 다시 열려요', () => {
+  S.status = 'open'; delete S.closedAt; save(); toast('정산을 다시 열었어요');
+});
+twoTap($('delTrip'), '이 정산 지우기', '한 번 더 누르면 이 폰에서 지워져요', () => {
+  DB.list = DB.list.filter(x => x.id !== S.id); go('list'); toast('지웠어요');
+});
+
+/* ---------- 시트 공통 ---------- */
+let openSheetEl = null;
+function showSheet(el){ openSheetEl = el; el.classList.add('open'); $('dimWrap').classList.add('open'); }
+function hideSheet(){ if(openSheetEl) openSheetEl.classList.remove('open'); $('dimWrap').classList.remove('open'); openSheetEl = null; }
+$('dim').onclick = hideSheet;
 function chipRow(el, items, isOn, onTap){
   el.innerHTML = items.map(([v,label]) => `<button class="chip ${isOn(v)?'on':''}" data-v="${esc(v)}">${esc(label)}</button>`).join('');
   el.querySelectorAll('.chip').forEach(b => b.onclick = () => onTap(b.dataset.v));
 }
+
+/* ---------- 지출 시트 ---------- */
+let editId = null, form = {};
 function drawForm(){
   chipRow($('catChips'), Object.entries(CATS).map(([k,c])=>[k,c.name]), v=>form.cat===v, v=>{form.cat=v; drawForm();});
   chipRow($('payChips'), S.members.filter(m=>m.on||m.name===form.payer).map(m=>[m.name,m.name]), v=>form.payer===v, v=>{form.payer=v; drawForm();});
-  const act = active();
-  const sel = form.split==='all' ? act : form.split;
+  const act = active(), sel = form.split==='all' ? act : form.split;
   chipRow($('splitChips'), act.map(n=>[n,n]), v=>sel.includes(v), v=>{
     let s = form.split==='all' ? [...act] : [...form.split];
     s = s.includes(v) ? s.filter(x=>x!==v) : [...s, v];
     form.split = s.length===act.length ? 'all' : s; drawForm();
   });
-  const n = sel.length;
-  $('splitSummary').textContent = form.split==='all' ? `전원 ${n}명 엔빵이에요. 빠지는 사람만 눌러서 빼주세요.` : `${n}명이 나눠요. 다시 누르면 넣을 수 있어요.`;
-  $('memo').placeholder = form.cat==='food' ? '예: 돼지국밥 점심' : form.cat==='fuel' ? '예: 주유소' : form.cat==='drink' ? '예: 카페' : `예: ${CATS[form.cat].name}`;
+  $('splitSummary').textContent = form.split==='all' ? `전원 ${sel.length}명 엔빵이에요. 빠지는 사람만 눌러서 빼주세요.` : `${sel.length}명이 나눠요. 다시 누르면 넣을 수 있어요.`;
+  $('memo').placeholder = {food:'예: 돼지국밥 점심', fuel:'예: 주유소', drink:'예: 카페'}[form.cat] || `예: ${CATS[form.cat].name}`;
 }
 function openSheet(id){
+  if(closed()) return;
   editId = id || null;
   const e = id ? S.expenses.find(x=>x.id===id) : null;
   form = e ? {cat:e.cat, payer:e.payer, split: e.split==='all'?'all':[...e.split]} : {cat:'food', payer:active()[0], split:'all'};
@@ -362,70 +567,100 @@ function openSheet(id){
   $('sheetTitle').textContent = e ? '지출 고치기' : '지출 추가';
   $('del').style.display = e ? 'block' : 'none';
   $('err').style.display = 'none';
-  resetDel();
-  drawForm();
-  $('sheetWrap').classList.add('open');
+  resetArm($('del'), '이 지출 지우기');
+  drawForm(); showSheet($('expSheet'));
   if(!e) setTimeout(()=>$('amt').focus(), 250);
 }
-function closeSheet(){ $('sheetWrap').classList.remove('open'); }
-$('amt').oninput = () => {
-  const v = $('amt').value.replace(/[^0-9]/g,'');
-  $('amt').value = v ? (+v).toLocaleString('ko-KR') : '';
-};
+$('amt').oninput = () => { const v = $('amt').value.replace(/[^0-9]/g,''); $('amt').value = v ? (+v).toLocaleString('ko-KR') : ''; };
 $('save').onclick = () => {
   const amount = +$('amt').value.replace(/[^0-9]/g,'');
-  const err = msg => { $('err').textContent = msg; $('err').style.display='block'; };
+  const err = msg => { $('err').textContent = msg; $('err').style.display='block'; $('expSheet').querySelector('.body').scrollTop = 0; };
   if(!amount) return err('금액을 넣어주세요.');
   if(!form.payer) return err('결제한 사람을 골라주세요.');
   if(form.split!=='all' && !form.split.length) return err('나눌 사람을 한 명 이상 골라주세요.');
   const data = {cat:form.cat, amount, memo:$('memo').value.trim(), payer:form.payer, split:form.split};
-  if(editId){ Object.assign(S.expenses.find(x=>x.id===editId), data); }
+  if(editId) Object.assign(S.expenses.find(x=>x.id===editId), data);
   else S.expenses.push({id:'e'+Date.now(), ...data});
-  save(); closeSheet(); toast(editId ? '고쳤어요' : '추가했어요');
+  save(); hideSheet(); toast(editId ? '고쳤어요' : '추가했어요');
 };
-let delArm = null;
-function resetDel(){ clearTimeout(delArm); delArm = null; $('del').textContent = '이 지출 지우기'; $('del').classList.remove('armed'); }
-$('del').onclick = () => {
-  if(!delArm){
-    $('del').textContent = '한 번 더 누르면 지워져요'; $('del').classList.add('armed');
-    delArm = setTimeout(resetDel, 3000); return;
-  }
-  resetDel();
-  S.expenses = S.expenses.filter(x=>x.id!==editId); save(); closeSheet(); toast('지웠어요');
-};
-$('cancel').onclick = closeSheet; $('dim').onclick = closeSheet;
-$('addBtn').onclick = () => openSheet();
+twoTap($('del'), '이 지출 지우기', '한 번 더 누르면 지워져요', () => {
+  S.expenses = S.expenses.filter(x=>x.id!==editId); save(); hideSheet(); toast('지웠어요');
+});
+$('cancel').onclick = hideSheet;
 
-/* 공유 */
-function shareLink(){ return location.origin + location.pathname + '#d=' + enc(S); }
+/* ---------- 상세에서 사람 추가 ---------- */
+function addMember(){
+  const n = $('newMem').value.trim(); if(!n) return;
+  if(S.members.some(m=>m.name===n)) return toast('이미 있는 이름이에요');
+  S.members.push({name:n, on:true}); $('newMem').value=''; save(); toast(`${n}님을 넣고 다시 나눴어요`);
+}
+$('addMem').onclick = addMember;
+$('newMem').onkeydown = e => { if(e.key==='Enter') addMember(); };
+
+/* ---------- 새 정산 시트 ---------- */
+let nMem = [];
+function drawNew(){
+  chipRow($('nMembers'), nMem.map(m=>[m.name,m.name]), v=>nMem.find(m=>m.name===v).on, v=>{ const m = nMem.find(x=>x.name===v); m.on=!m.on; drawNew(); });
+}
+function openNew(){
+  const last = [...DB.list].sort((a,b)=>b.createdAt-a.createdAt)[0];
+  nMem = last ? last.members.map(m=>({name:m.name, on:true})) : [];
+  $('nTitle').value = ''; $('nDesc').value = ''; $('nDate').value = today(); $('nNewMem').value=''; $('nErr').style.display='none';
+  drawNew(); showSheet($('newSheet'));
+}
+function nAdd(){
+  const n = $('nNewMem').value.trim(); if(!n) return;
+  if(nMem.some(m=>m.name===n)) return toast('이미 있는 이름이에요');
+  nMem.push({name:n, on:true}); $('nNewMem').value=''; drawNew();
+}
+$('nAddMem').onclick = nAdd;
+$('nNewMem').onkeydown = e => { if(e.key==='Enter') nAdd(); };
+$('nCancel').onclick = hideSheet;
+$('nSave').onclick = () => {
+  const err = m => { $('nErr').textContent = m; $('nErr').style.display='block'; $('newSheet').querySelector('.body').scrollTop = 0; };
+  const title = $('nTitle').value.trim();
+  const members = nMem.filter(m=>m.on).map(m=>({name:m.name, on:true}));
+  if(!title) return err('정산 이름을 넣어주세요.');
+  if(!members.length) return err('함께 하는 사람을 한 명 이상 넣어주세요.');
+  const t = {id:rid(), title, date:$('nDate').value || today(), desc:$('nDesc').value.trim(), members,
+    expenses:[], done:{}, accounts:{}, status:'open', createdAt:Date.now(), updatedAt:Date.now()};
+  DB.list.unshift(t); hideSheet(); go('detail', t.id); toast('새 정산을 만들었어요');
+};
+
+/* ---------- 공유 ---------- */
 function copy(t, msg){
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast(msg)).catch(()=>{
     const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove(); toast(msg);
+    try{ document.execCommand('copy'); toast(msg); }catch(e){ toast('복사가 안 됐어요. 다시 눌러주세요.'); }
+    ta.remove();
   });
 }
-$('copyLink').onclick = () => copy(shareLink(), '링크를 복사했어요. 단톡방에 붙여넣어 주세요.');
-$('copyText').onclick = () => {
-  const total = S.expenses.reduce((a,e)=>a+e.amount,0), act = active();
-  const {tr} = compute();
+async function withLink(fn){
+  const key = S.id + ':' + S.updatedAt;
+  if(linkCache[key]) return fn(linkCache[key]);
+  await linkFor(S); toast('주소를 만들었어요. 한 번 더 눌러주세요.');
+}
+$('copyLink').onclick = () => withLink(l => copy(l, '이 정산 주소를 복사했어요. 단톡방에 붙여넣어 주세요.'));
+$('copyText').onclick = () => withLink(link => {
+  const total = totalOf(S), act = active(), {tr} = compute();
+  const recv = [...new Set(tr.map(t=>t.to))].filter(n=>(S.accounts||{})[n]);
   const lines = [
-    '[부산 여행 정산] 12/21(월)',
-    `총지출 ${won(total)} · ${act.length}명 · 1인당 약 ${won(Math.floor(total/act.length/10)*10)}`,
+    `[${S.title}] ${fmtDate(S.date)}${closed()?' · 정산 완료':''}`,
+    `총지출 ${won(total)} · ${act.length}명 · 1인당 약 ${won(Math.floor(total/Math.max(act.length,1)/10)*10)}`,
     '',
-    ...S.expenses.map(e => `- ${e.memo||CATS[e.cat].name} ${won(e.amount)} (${e.payer} 결제)`),
-    '',
-    '보낼 돈',
-    ...(tr.length ? tr.map(t => `${t.from} → ${t.to} ${won(t.amount)}${S.done[`${t.from}>${t.to}>${t.amount}`]?' (완료)':''}`) : ['없음']),
-    ...(()=>{ const acc=[...new Set(tr.map(t=>t.to))].filter(n=>(S.accounts||{})[n]).map(n=>`${n}: ${S.accounts[n]}`); return acc.length?['','받을 계좌',...acc]:[]; })(),
-    '',
-    '내역 보기: ' + shareLink()
+    ...S.expenses.map(e => `- ${e.memo||(CATS[e.cat]||CATS.etc).name} ${won(e.amount)} (${e.payer} 결제)`),
+    '', '보낼 돈',
+    ...(tr.length ? tr.map(t => `${t.from} → ${t.to} ${won(t.amount)}${S.done[trKey(t)]?' (완료)':''}`) : ['없음']),
+    ...(recv.length ? ['', '받을 계좌', ...recv.map(n=>`${n}: ${S.accounts[n]}`)] : []),
+    '', '내역 보기: ' + link
   ];
   copy(lines.join('\n'), '정산 문구를 복사했어요. 단톡방에 붙여넣어 주세요.');
-};
+});
 
-let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2400); }
 
-render();
+window.addEventListener('hashchange', () => { if(location.hash.startsWith('#s=')) boot(); });
+boot();
 </script>
 </body>
 </html>

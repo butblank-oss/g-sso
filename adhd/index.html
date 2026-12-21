@@ -75,12 +75,11 @@ button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
   <div class="top"><button class="tb" data-act="back">이전</button><button class="tb" data-act="size" aria-label="글자 크기 바꾸기">글자 크기 100%</button></div>
   <div class="prog"><i id="q-prog"></i></div>
   <div class="body">
-    <p class="eyebrow" id="q-sec"></p>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><p class="eyebrow" id="q-sec"></p><p class="cap" id="q-count" style="flex:none"></p></div>
     <p class="cap" id="q-hint"></p>
     <h2 class="h1" id="q-text" style="margin-top:8px" tabindex="-1"></h2>
     <div class="opts" id="q-opts" role="radiogroup"></div>
   </div>
-  <div class="foot"><p class="cap" id="q-count" style="text-align:left;padding:0 4px">1 / 1</p></div>
 </section>
 
 <style>
@@ -104,17 +103,21 @@ button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
 .ring{position:absolute;width:200px;height:200px;border-radius:50%;border:8px solid var(--error);opacity:0}
 .pad.stopping .ring{opacity:1}
 .fb{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:17px;font-weight:600}
+.rule{position:absolute;top:16px;left:16px;right:16px;text-align:center;font-size:15px;font-weight:600;color:var(--text-2);background:var(--surface-sub);border-radius:999px;padding:6px 12px}
+.pad.stopping .rule{opacity:0}
 .stoptxt{position:absolute;top:20px;left:0;right:0;text-align:center;font-size:20px;font-weight:700;color:var(--error);opacity:0}
 .pad.stopping .stoptxt{opacity:1}
 .pad.hit{background:var(--surface-mint)}.pad.bad{background:var(--error-bg)}
 .lr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.lr button{height:72px;border-radius:16px;background:var(--surface);font-size:22px;font-weight:700}
+.lr button{height:80px;border-radius:16px;background:var(--surface);display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600}
+.lr button b{font-size:36px;line-height:1;font-weight:700}
 .lr button:active{transform:scale(.96);background:var(--surface-mint)}
 </style>
 <section class="scr" id="s-task" hidden>
-  <div class="top"><span class="tb" id="t-label" style="display:flex;align-items:center"></span><span class="tb" id="t-count" style="display:flex;align-items:center"></span></div>
+  <div class="top"><span class="tb" id="t-label" style="display:flex;align-items:center"></span><span class="tb" id="t-count" style="display:flex;align-items:center;color:var(--text-3)"></span></div>
+  <div class="prog"><i id="t-prog"></i></div>
   <div class="body" style="padding-bottom:0">
-    <div class="pad" id="pad" aria-live="off"><span class="ring"></span><span class="stoptxt">멈춤</span><span class="stim fix" id="stim">+</span><span class="fb" id="fb" aria-live="polite"></span></div>
+    <div class="pad" id="pad" aria-live="off"><span class="rule" id="rule"></span><span class="ring"></span><span class="stoptxt">멈춤</span><span class="stim fix" id="stim">+</span><span class="fb" id="fb" aria-live="polite"></span></div>
   </div>
   <div class="foot" id="t-foot"></div>
 </section>
@@ -133,7 +136,7 @@ button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
   <div class="top"><span class="tb" id="r-date" style="display:flex;align-items:center;font-size:15px;color:var(--text-3)"></span><button class="tb" data-act="size" aria-label="글자 크기 바꾸기">글자 크기 100%</button></div>
   <div class="body">
     <div id="r-head"></div>
-    <div class="card" id="r-list" style="padding-top:4px;padding-bottom:4px"></div>
+    <div id="r-list"></div>
   </div>
   <div class="foot"><button class="btn" data-act="restart">처음부터 다시 하기</button><button class="tbtn" data-act="refs">근거 논문 보기</button></div>
 </section>
@@ -271,7 +274,7 @@ function drawQ(){
   $('q-sec').textContent=`${q.s+1}단계 · ${SECS[q.s]}`;
   $('q-hint').textContent=q.h||HINT[q.s];
   $('q-text').textContent=q.q;
-  $('q-count').textContent=`${SECS[q.s]} ${before+1} / ${SEC_N[q.s]}`;
+  $('q-count').textContent=`${before+1} / ${SEC_N[q.s]}`;
   $('q-prog').style.width=(progPct(q.s)+(before/SEC_N[q.s])*(100/6))+'%';
   const v=S.ans[q.id];
   $('q-opts').innerHTML=q.o.map((l,i)=>`<button class="opt${v===i?' on':''}" role="radio" aria-checked="${v===i}" data-v="${i}"><span>${l}</span><span class="ck" aria-hidden="true">✓</span></button>`).join('');
@@ -282,8 +285,19 @@ $('q-opts').addEventListener('click',e=>{
   const q=Q[S.qi];S.ans[q.id]=+b.dataset.v;
   [...$('q-opts').children].forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-checked',on)});
   saveLS();
-  setTimeout(()=>{if(S.qi<Q.length-1){S.qi++;drawQ();$('q-text').focus({preventScroll:true})}else{S.qi=Q.length;info('cpt')}},200);
+  setTimeout(()=>{if(S.qi<Q.length-1){S.qi++;if(Q[S.qi].s!==q.s)secIntro(Q[S.qi].s);else{drawQ();$('q-text').focus({preventScroll:true})}}else{S.qi=Q.length;info('cpt')}},200);
 });
+
+/* 단계 시작 화면 */
+const SEC_D=['최근 6개월 동안 얼마나 자주 그랬는지 골라요. WHO 성인 ADHD 설문이에요.','초등학생 무렵을 떠올려요. ADHD는 어릴 때부터 이어졌는지가 중요해요.','집중력이나 충동 때문에 생활이 힘들었는지 봐요.','우울, 불안, 잠 문제도 집중력을 떨어뜨려요. 최근 2주를 떠올려요.'];
+const SEC_T=['약 4분','약 2분','약 1분','약 1분'];
+function secIntro(s){
+  S.step='sec';saveLS();
+  $('i-prog').style.width=progPct(s)+'%';
+  $('info-body').innerHTML=`<p class="eyebrow">${s+1}단계 / 6단계</p><h2 class="h1">${SECS[s]}</h2><p class="p">${SEC_D[s]}</p><div class="card"><div class="row"><span class="rl">문항</span><span class="rr">${SEC_N[s]}개</span></div><div class="row"><span class="rl">걸리는 시간</span><span class="rr">${SEC_T[s]}</span></div></div>`;
+  $('info-foot').innerHTML=`<button class="btn" data-act="secgo">시작하기</button>`;
+  show('s-info');
+}
 
 /* 반응 검사 안내 */
 function info(kind){
@@ -323,7 +337,8 @@ function begin(kind,practice){
   R={kind,practice,i:-1,res:[],timers:[],t0:0,broken:false};
   $('t-label').textContent=kind==='base'?'기본 반응 속도':(practice?'연습 · ':'')+(kind==='cpt'?'집중력 반응':'멈춤 반응');
   $('pad').className='pad';$('fb').textContent='';setStim('+','fix');
-  $('t-foot').innerHTML=kind==='ss'?`<div class="lr"><button data-dir="L" aria-label="왼쪽">←</button><button data-dir="R" aria-label="오른쪽">→</button></div>`:`<p class="cap" style="text-align:center">${kind==='base'?'초록 원이 뜨면 바로 화면을 눌러요':'화면 아무 곳이나 누르거나 스페이스바'}</p>`;
+  $('t-foot').innerHTML=kind==='ss'?`<div class="lr"><button data-dir="L"><b aria-hidden="true">←</b>왼쪽</button><button data-dir="R">오른쪽<b aria-hidden="true">→</b></button></div>`:`<p class="cap" style="text-align:center">화면 아무 곳이나 누르거나 스페이스바</p>`;
+  $('rule').textContent={base:'초록 원이 뜨면 바로 누르기',cpt:'X가 아니면 누르기 · X면 참기',ss:'방향대로 누르기 · 빨간색이면 멈추기'}[kind];
   show('s-task');
   if(kind==='base'){R.trials=Array(12).fill(0);T(baseNext,800)}
   else if(kind==='cpt'){
@@ -337,6 +352,12 @@ function begin(kind,practice){
   }
 }
 
+function tick(){
+  const n=R.trials.length,left=n-R.i,per={base:2.2,cpt:1.45,ss:1.8}[R.kind]+(R.practice?.5:0);
+  $('t-prog').style.width=(R.i/n*100)+'%';
+  const sec=Math.ceil(left*per);
+  $('t-count').textContent=sec>=60?`약 ${Math.ceil(sec/60)}분 남음`:`약 ${Math.max(1,Math.round(sec/5)*5)}초 남음`;
+}
 /* 기본 반응 속도 (기기 지연 보정용) */
 function baseNext(){
   if(R.broken)return;R.i++;$('pad').className='pad';$('fb').textContent='';
@@ -347,7 +368,7 @@ function baseNext(){
     S.base={med,sd:Math.sqrt(rts.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,rts.length-1))};saveLS();R=null;return info('cpt');
   }
   R.res[R.i]={rt:null,on:false};
-  $('t-count').textContent=(R.i+1)+' / '+R.trials.length;
+  tick();
   setStim('+','fix');
   T(()=>{setStim('●','go');R.res[R.i].on=true;R.t0=performance.now();T(baseNext,1200)},800+Math.random()*1200);
 }
@@ -358,7 +379,7 @@ function cptNext(){
   if(R.broken)return;R.i++;$('pad').className='pad';$('fb').textContent='';
   if(R.i>=R.trials.length)return cptEnd();
   const ch=R.trials[R.i];R.res[R.i]={ch,rt:null};
-  $('t-count').textContent=(R.i+1)+' / '+R.trials.length;
+  tick();
   setStim(ch);R.t0=performance.now();
   T(()=>setStim('+','fix'),250);
   T(()=>{
@@ -389,7 +410,7 @@ function ssNext(){
   if(R.broken)return;R.i++;$('pad').className='pad';$('fb').textContent='';
   if(R.i>=R.trials.length)return ssEnd();
   const tr=R.trials[R.i];R.res[R.i]={stop:tr.stop,dir:tr.dir,rt:null,key:null,ssd:tr.stop?R.ssd:null};
-  $('t-count').textContent=(R.i+1)+' / '+R.trials.length;
+  tick();
   setStim('+','fix');
   T(()=>{
     setStim(tr.dir==='L'?'←':'→');R.t0=performance.now();
@@ -474,25 +495,28 @@ const chip=([t,c])=>`<span class="chip ${c}">${t}</span>`;
 
 function result(){
   S.step='result';const r=score();
-  let head,hc,desc;
-  if(r.now&&r.child&&r.impair&&r.multi){head='전문가 평가를 받아볼 만해요';hc='c-warn';desc='요즘 증상, 어린 시절부터 이어진 모습, 생활 지장이 모두 ADHD 평가 기준과 닿아 있어요.'}
-  else if(r.now){head='요즘 증상은 기준에 닿지만, 일부만 맞아요';hc='c-warn';desc=(!r.child?'어린 시절부터 이어진 모습이 뚜렷하지 않아요. ':'')+(!r.impair?'생활 지장이 크지 않아요. ':'')+'아래 항목을 눌러 자세히 보세요.'}
-  else{head='뚜렷한 ADHD 신호는 적어요';hc='c-ok';desc='요즘 증상 설문이 선별 기준에 닿지 않았어요.'}
-  if(r.mind&&!(r.now&&r.child&&r.impair&&r.multi))desc+=' 우울, 불안, 잠 문제도 함께 살펴보세요.';
-  else if(r.mind)desc='요즘 증상, 어린 시절, 생활 지장이 기준과 닿아요. 우울, 불안, 잠도 함께 살펴보세요.';
+  let head,desc;
+  if(r.now&&r.child&&r.impair&&r.multi){head='전문가 평가를 받아볼 만해요';desc='ADHD 기준 네 가지가 모두 맞아요. 정신건강의학과 면담을 권해요.'}
+  else if(r.now){head='일부 기준만 맞아요';desc='요즘 증상은 기준에 닿지만, 다른 기준은 일부만 맞아요.'}
+  else{head='뚜렷한 ADHD 신호는 적어요';desc='요즘 증상 설문이 선별 기준에 닿지 않았어요.'}
   $('r-date').textContent=S.done||'';
   $('r-head').innerHTML=`<h1 class="h1" style="margin-top:8px">${head}</h1><p class="p" style="margin-bottom:12px">${desc}</p>`;
+  const crit=[r.now,r.child,r.impair,r.multi],n=crit.filter(Boolean).length;
+  const yes=(t,f)=>`<span style="font-weight:600;color:${t?'var(--text)':'var(--text-3)'}">${f}</span>`;
+  const row=(k,l,sub,right)=>`<button class="rrow" data-detail="${k}"><span class="rl">${l}<small>${sub}</small></span><span class="rr">${right}<span aria-hidden="true">›</span></span></button>`;
   const c=S.cpt,s=S.ss;
-  const rows=[
-    ['now','요즘 모습','WHO 18문항',chip(r.partA>=4?['기준 해당','c-warn']:['기준 아래','c-ok'])],
-    ['asrs5','최신 기준 6문항','ASRS-5',chip(r.asrs5>=14?['기준 해당','c-warn']:['기준 아래','c-ok'])],
-    ['child','어린 시절','12살 전 모습',chip(r.child?['이어졌을 수 있음','c-warn']:['뚜렷하지 않음','c-gray'])],
-    ['life','생활 지장','일·집·관계·돈',chip(r.impair?['지장 있음','c-warn']:['크지 않음','c-ok'])],
-    ['mind','마음과 잠','우울·불안·수면',chip(r.mind?['살펴볼 것 있음','c-warn']:['보통','c-ok'])],
-    ['cpt','집중력 반응','참고 기록',chip(c?['기록 보기','c-gray']:['안 함','c-gray'])],
-    ['ss','멈춤 반응','참고 기록',chip(s?(s.valid?['기록 보기','c-gray']:['측정 불안정','c-gray']):['안 함','c-gray'])]
-  ];
-  $('r-list').innerHTML=rows.map(x=>`<button class="rrow" data-detail="${x[0]}"><span class="rl">${x[1]}<small>${x[2]}</small></span><span class="rr">${x[3]}<span aria-hidden="true">›</span></span></button>`).join('');
+  $('r-list').innerHTML=`<p class="eyebrow" style="margin-top:0">ADHD 기준</p>
+  <div class="card" style="padding-top:12px;padding-bottom:4px">
+    <div style="display:flex;gap:4px;margin-bottom:6px" aria-hidden="true">${crit.map(x=>`<span style="flex:1;height:8px;border-radius:4px;background:${x?'var(--primary)':'var(--border)'}"></span>`).join('')}</div>
+    <p class="rl" style="margin:0 0 4px">4개 중 ${n}개 해당</p>
+    ${row('now','요즘 증상','설문 2가지',yes(r.now,r.partA>=4&&r.asrs5>=14?'둘 다 해당':r.now?'1개 해당':'기준 아래'))}
+    ${row('child','어린 시절','12살 전 모습',yes(r.child,r.child?'이어졌을 수 있음':'뚜렷하지 않음'))}
+    ${row('life','생활 지장','두 곳 이상인지',yes(r.impair&&r.multi,r.impair?(r.multi?'두 곳 이상':'한 곳'):'크지 않음'))}
+  </div>
+  <p class="eyebrow">다른 원인</p>
+  <div class="card" style="padding-top:4px;padding-bottom:4px">${row('mind','마음과 잠','우울·불안·수면',chip(r.mind?['함께 살펴보기','c-warn']:['보통','c-ok']))}</div>
+  <p class="eyebrow">참고 기록</p>
+  <div class="card" style="padding-top:4px;padding-bottom:4px">${row('react','반응 검사','집중력 · 멈춤',yes(c||s,c||s?'기록 보기':'안 함'))}</div>`;
   saveLS();show('s-result');
 }
 
@@ -511,7 +535,7 @@ const REF={
  senkowski:['Senkowski 외 (2023). 성인 ADHD 멈춤 신호 검사 메타분석. Neuropsychology Review','https://doi.org/10.1007/s11065-023-09592-5']
 };
 const refs=keys=>`<p class="cap" style="margin:4px 0 8px">근거</p><ul>${keys.map(k=>`<li><a href="${REF[k][1]}" target="_blank" rel="noopener">${REF[k][0]}</a></li>`).join('')}</ul>`;
-function detail(k){
+function build(k){
   const r=score(),c=S.cpt,s=S.ss;let h='';
   if(k==='now'){
     h=`<h3 id="sh-title">요즘 모습 (WHO 18문항)</h3><p class="big">${r.partA}<span>/ 6개</span></p><p>핵심 6문항 중 기준에 해당한 문항 수예요. 4개 이상이면 성인 ADHD 선별 기준에 해당해요.</p>
@@ -552,7 +576,11 @@ function detail(k){
     h=`<h3 id="sh-title">근거 논문</h3><p>각 검사의 기준과 해석은 아래 논문을 따랐어요. 어린 시절 문항과 반응 검사의 보통/높음 기준은 이 점검용으로 새로 정한 값이에요.</p><ul>${Object.values(REF).map(x=>`<li><a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a></li>`).join('')}</ul>
     <p><strong style="color:var(--text)">다음에 해볼 것</strong></p><ul><li>가족에게 어릴 때 모습을 물어보세요.</li><li>결과가 신경 쓰이면 정신건강의학과에서 면담과 정식 검사를 받아보세요.</li><li>정신건강 정보: <a href="https://www.mentalhealth.go.kr" target="_blank" rel="noopener">국가정신건강정보포털</a></li></ul>`;
   }
-  openSheet(h);
+  return h;
+}
+function detail(k){
+  const two=(a,b)=>a+'<div style="height:24px"></div>'+build(b).replace('id="sh-title"','');
+  openSheet(k==='now'?two(build('now'),'asrs5'):k==='react'?two(build('cpt'),'ss'):build(k));
 }
 let lastFocus=null;
 function openSheet(h){
@@ -579,11 +607,13 @@ document.addEventListener('click',e=>{
   if(b.dataset.detail)return detail(b.dataset.detail);
   const a=b.dataset.act;
   if(a==='size'){const i=SIZES.indexOf(S.size||1);S.size=SIZES[(i+1)%SIZES.length];saveLS();fit()}
-  else if(a==='start'||a==='new'){const sz=S.size;S=fresh();S.size=sz;drawQ()}
+  else if(a==='start'||a==='new'){const sz=S.size;S=fresh();S.size=sz;secIntro(0)}
+  else if(a==='secgo')drawQ();
   else if(a==='resume'){if(S.qi<Q.length)drawQ();else if(!S.cpt)info('cpt');else info('ss')}
   else if(a==='last')result();
   else if(a==='back'){
-    if(!$('s-q').hidden){if(S.qi>0){S.qi--;drawQ()}else intro()}
+    if(!$('s-q').hidden){const cur=Q[S.qi];const first=S.qi===0||Q[S.qi-1].s!==cur.s;if(first)secIntro(cur.s);else{S.qi--;drawQ()}}
+    else if(S.step==='sec'){if(S.qi>0){S.qi--;drawQ()}else intro()}
     else if(S.step==='info-cpt'){S.qi=Q.length-1;drawQ()}
     else if(S.step==='info-ss')info('cpt');
   }

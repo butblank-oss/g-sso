@@ -102,6 +102,7 @@ button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
 .stim.go{color:var(--green-700)}
 .ring{position:absolute;width:200px;height:200px;border-radius:50%;border:8px solid var(--error);opacity:0}
 .pad.stopping .ring{opacity:1}
+.pad.stopping{background:var(--error-bg)}
 .fb{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:17px;font-weight:600}
 .rule{position:absolute;top:16px;left:16px;right:16px;text-align:center;font-size:15px;font-weight:600;color:var(--text-2);background:var(--surface-sub);border-radius:999px;padding:6px 12px}
 .pad.stopping .rule{opacity:0}
@@ -323,7 +324,7 @@ function info(kind){
   }else{
     h=`<p class="eyebrow">6단계 · 멈춤 반응</p><h2 class="h1">화살표 방향을 누르다가,<br>빨갛게 바뀌면 멈춰요</h2>
     <div class="demo"><div><b>→</b><span class="rl" style="color:var(--text-accent)">오른쪽 누르기</span></div><div><b style="color:var(--error)">→</b><span class="rl" style="color:var(--error)">누르지 않기</span></div></div>
-    <p class="p">화살표가 뜨면 <strong>한 번, 최대한 빨리</strong> 눌러요. 누르기 전에 빨갛게 바뀌면 누르지 않아요. 빨개질지 기다리면 측정이 틀어져요. 못 참아도 괜찮으니 늘 빠르게 눌러 주세요.</p>`;
+    <p class="p">화살표가 뜨면 <strong>한 번, 최대한 빨리</strong> 눌러요. 누르기 전에 빨갛게 바뀌면 누르지 않아요. 빨개질지 기다리면 측정이 틀어져요. 빨간색 타이밍은 일부러 애매하게 나와요. 잘 참으면 더 늦게, 못 참으면 더 빨리 바뀌어서 절반쯤만 참을 수 있게 맞춰져요. 못 참아도 괜찮아요.</p>`;
   }
   h+=`<p class="cap">검사 중 다른 앱으로 넘어가면 그 검사만 다시 해요.</p>`;
   $('info-body').innerHTML=h;
@@ -425,7 +426,7 @@ function ssNext(){
   setStim('+','fix');
   T(()=>{
     setStim(tr.dir==='L'?'←':'→');R.t0=performance.now();
-    if(tr.stop)T(()=>{setStim(tr.dir==='L'?'←':'→','stop');$('pad').className='pad stopping'},R.res[R.i].ssd);
+    if(tr.stop)T(()=>{if(R.res[R.i].key)return;setStim(tr.dir==='L'?'←':'→','stop');$('pad').className='pad stopping'},R.res[R.i].ssd);
     T(()=>{
       const r=R.res[R.i];
       if(r.stop){R.ssd=Math.max(50,Math.min(800,R.ssd+(r.key?-50:50)))}
@@ -445,6 +446,7 @@ function ssNext(){
 function ssPress(dir){
   const r=R?.res[R.i];if(!r||r.key!==null||!R.t0||$('stim').classList.contains('fix'))return;
   r.key=dir;r.rt=performance.now()-R.t0;
+  setStim('+','fix');$('pad').className='pad';
 }
 function ssStats(res){
   const go=res.filter(r=>!r.stop),st=res.filter(r=>r.stop);

@@ -282,6 +282,7 @@ const CATS = {
   fuel:{name:'유류비', color:'#FF8A00', short:'유'},
   food:{name:'식비',   color:'#00A86B', short:'식'},
   drink:{name:'음료비', color:'#A0612B', short:'음'},
+  move:{name:'교통·주차', color:'#7B61FF', short:'교'},
   etc:{name:'기타',    color:'#8B95A1', short:'기'}
 };
 const STORE = 'g-sso-trip-v2', OLD = 'g-sso-trip-busan-20261221';
@@ -344,7 +345,10 @@ async function boot(){
       const inc = await unpack(h.slice(3));
       const i = DB.list.findIndex(x => x.id === inc.id);
       if(i < 0) DB.list.unshift(inc);
-      else if((inc.updatedAt||0) >= (DB.list[i].updatedAt||0)) DB.list[i] = inc;
+      else if((inc.updatedAt||0) >= (DB.list[i].updatedAt||0)){
+        inc.accounts = Object.assign({}, DB.list[i].accounts||{}, inc.accounts||{});
+        DB.list[i] = inc;
+      }
       DB.cur = inc.id; v = 'detail';
       toast('공유받은 정산을 열었어요');
     } else if(h.startsWith('#d=')){  // 예전 주소 형식
@@ -555,7 +559,7 @@ function drawForm(){
     form.split = s.length===act.length ? 'all' : s; drawForm();
   });
   $('splitSummary').textContent = form.split==='all' ? `전원 ${sel.length}명 엔빵이에요. 빠지는 사람만 눌러서 빼주세요.` : `${sel.length}명이 나눠요. 다시 누르면 넣을 수 있어요.`;
-  $('memo').placeholder = {food:'예: 돼지국밥 점심', fuel:'예: 주유소', drink:'예: 카페'}[form.cat] || `예: ${CATS[form.cat].name}`;
+  $('memo').placeholder = {food:'예: 돼지국밥 점심', fuel:'예: 주유소', drink:'예: 카페', move:'예: 택시, 톨비, 주차'}[form.cat] || `예: ${CATS[form.cat].name}`;
 }
 function openSheet(id){
   if(closed()) return;

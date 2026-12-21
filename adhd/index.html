@@ -594,7 +594,7 @@ function build(k){
     if(!s){h='<h3 id="sh-title">멈춤 반응</h3><p>아직 하지 않았어요.</p>'}else{
     h=`<h3 id="sh-title">멈춤 반응 (참고)</h3>${s.valid?gauge('멈춤 반응 시간',Math.round(s.ssrt),0,400,250,300,'ms','멈추라는 신호를 보고 실제로 멈추기까지 걸린 시간이에요. 짧을수록 잘 참는 거예요. 건강한 성인은 연구실 장비에서 보통 200~250ms가 나와요.'):'<p>멈춘 비율이 25~75% 밖이거나 방향을 많이 틀려서 값이 정확하지 않아요. 기다리지 말고 빠르게 누르며 다시 해 보세요.</p>'}
     <div class="mrow"><span>방향 맞힌 비율</span><strong>${Math.round(s.acc*100)}%</strong></div><div class="mrow"><span>빨간 화살표에서 멈춘 비율</span><strong>${Math.round((1-s.pr)*100)}%</strong></div><div class="mrow"><span>평균 반응 속도</span><strong>${Math.round(s.m)}ms</strong></div>
-    <p class="cap" style="margin-top:12px">멈춘 비율은 50% 근처가 되도록 검사가 난이도를 자동으로 맞춰요. 그래서 50% 근처면 정상적으로 측정된 거예요. 멈춤 신호 시점이 내 반응 속도에 맞춰 움직여서, 기기 지연이 있어도 이 값은 크게 흔들리지 않아요.</p>${refs(['verbruggen','senkowski'])}`}
+    <p class="cap" style="margin-top:12px">멈춘 비율은 50% 근처가 되도록 검사가 난이도를 자동으로 맞춰요. 그래서 50% 근처면 정상적으로 측정된 거예요. 휴대폰·웹은 화면과 터치 지연(보통 수십 ms, 많게는 90ms 안팎)이 더해져 실제보다 길게 나와요. 그래서 이 값이 정상 구간이면 실제로도 정상이에요. 지연을 정확히 잴 방법이 없어서 값을 빼지는 않았어요.</p>${refs(['verbruggen','senkowski'])}`}
   }else if(k==='refs'){
     h=`<h3 id="sh-title">근거 논문</h3><p>각 검사의 기준과 해석은 아래 논문을 따랐어요. 어린 시절 문항과 반응 검사의 보통/높음 기준은 이 점검용으로 새로 정한 값이에요.</p><ul>${Object.values(REF).map(x=>`<li><a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a></li>`).join('')}</ul>
     <p><strong style="color:var(--text)">다음에 해볼 것</strong></p><ul><li>가족에게 어릴 때 모습을 물어보세요.</li><li>결과가 신경 쓰이면 정신건강의학과에서 면담과 정식 검사를 받아보세요.</li><li>정신건강 정보: <a href="https://www.mentalhealth.go.kr" target="_blank" rel="noopener">국가정신건강정보포털</a></li></ul>`;

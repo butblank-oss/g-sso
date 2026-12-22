@@ -205,7 +205,8 @@
       <div class="chips" id="members"></div>
       <div id="memEdit">
         <div class="addline"><input id="newMem" placeholder="이름 추가" autocomplete="off"><button class="mini" id="addMem">추가</button></div>
-        <div class="hint">눌러서 참여와 미정을 바꿔요. 바꾸면 모든 지출이 다시 나눠져요.</div>
+        <div class="hint" id="memHint">눌러서 참여와 미정을 바꿔요. 바꾸면 모든 지출이 다시 나눠져요.</div>
+        <button class="textbtn" id="memDelMode" style="padding-left:0">사람 빼기</button>
       </div>
     </section>
 
@@ -282,7 +283,7 @@
       <label>함께 하는 사람</label>
       <div class="chips" id="nMembers"></div>
       <div class="addline"><input id="nNewMem" placeholder="이름 추가" autocomplete="off"><button class="mini" id="nAddMem">추가</button></div>
-      <div class="hint">지난 정산 멤버를 미리 넣어뒀어요. 눌러서 뺄 수 있어요.</div>
+      <div class="hint" id="nMemHint"></div>
     </div>
   </div>
   <div class="foot">
@@ -438,6 +439,7 @@ function compute(){
 /* ---------- 화면 전환 ---------- */
 let view = 'list';
 function go(v, id){
+  memDel = false;
   if(id) DB.cur = id;
   if(v === 'list') DB.cur = null;
   S = DB.list.find(x => x.id === DB.cur) || null;
@@ -492,9 +494,19 @@ function renderDetail(){
     `<div class="row"><span class="lab"><span class="dot" style="background:${CATS[k].color};width:22px;height:22px;font-size:11px">${CATS[k].short}</span>${CATS[k].name}</span><span>${won(bycat[k])}</span></div>`
   ).join('') || '<div class="empty">아직 지출이 없어요</div>';
 
+  if(ro) memDel = false;
+  $('memDelMode').textContent = memDel ? '빼기 끝' : '사람 빼기';
+  $('memHint').textContent = memDel ? '뺄 사람 이름을 눌러주세요. 결제했거나 따로 나눈 지출이 있는 사람은 뺄 수 없어요.' : '눌러서 참여와 미정을 바꿔요. 바꾸면 모든 지출이 다시 나눠져요.';
   $('members').innerHTML = S.members.map((m,i) =>
-    `<button class="chip ${m.on?'on':'off'}" data-i="${i}" ${ro?'disabled':''}>${esc(m.name)}${m.on?'':' (미정)'}</button>`).join('');
-  if(!ro) $('members').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    `<button class="chip ${m.on?'on':'off'}" data-i="${i}" ${ro?'disabled':''}>${esc(m.name)}${memDel?'  ✕':m.on?'':' (미정)'}</button>`).join('');
+  if(!ro && memDel) $('members').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const m = S.members[+b.dataset.i];
+    const used = S.expenses.some(e => e.payer===m.name || (e.split!=='all' && e.split.includes(m.name)));
+    if(used) return toast(`${m.name}님이 결제했거나 따로 나눈 지출이 있어요. 빼는 대신 미정으로 바꿔주세요.`);
+    if(S.members.length<=1) return toast('한 명은 꼭 있어야 해요');
+    S.members = S.members.filter(x=>x!==m); save(); toast(`${m.name}님을 뺐어요. 금액을 다시 나눴어요.`);
+  });
+  else if(!ro) $('members').querySelectorAll('.chip').forEach(b => b.onclick = () => {
     const m = S.members[+b.dataset.i];
     if(m.on && active().length<=1) return toast('한 명은 꼭 참여해야 해요');
     m.on = !m.on; save(); toast(`${m.name}님 ${m.on?'참여로':'미정으로'} 바꿨어요. 금액을 다시 나눴어요.`);
@@ -637,7 +649,9 @@ twoTap($('del'), '이 지출 지우기', '한 번 더 누르면 지워져요', (
 });
 $('cancel').onclick = hideSheet;
 
-/* ---------- 상세에서 사람 추가 ---------- */
+/* ---------- 상세에서 사람 추가·빼기 ---------- */
+let memDel = false;
+$('memDelMode').onclick = () => { memDel = !memDel; render(); };
 function addMember(){
   const n = $('newMem').value.trim(); if(!n) return;
   if(S.members.some(m=>m.name===n)) return toast('이미 있는 이름이에요');
@@ -649,11 +663,11 @@ $('newMem').onkeydown = e => { if(e.key==='Enter') addMember(); };
 /* ---------- 새 정산 시트 ---------- */
 let nMem = [];
 function drawNew(){
-  chipRow($('nMembers'), nMem.map(m=>[m.name,m.name]), v=>nMem.find(m=>m.name===v).on, v=>{ const m = nMem.find(x=>x.name===v); m.on=!m.on; drawNew(); });
+  chipRow($('nMembers'), nMem.map(m=>[m.name, m.name+'  ✕']), ()=>true, v=>{ nMem = nMem.filter(x=>x.name!==v); drawNew(); });
+  $('nMemHint').textContent = nMem.length ? `${nMem.length}명이에요. 이름을 누르면 빠져요.` : '이름을 넣고 추가를 눌러주세요.';
 }
 function openNew(){
-  const last = [...DB.list].sort((a,b)=>b.createdAt-a.createdAt)[0];
-  nMem = last ? last.members.map(m=>({name:m.name, on:true})) : [];
+  nMem = [];
   $('nTitle').value = ''; $('nDesc').value = ''; $('nDate').value = today(); $('nNewMem').value=''; $('nErr').style.display='none';
   drawNew(); showSheet($('newSheet'));
 }
@@ -668,7 +682,7 @@ $('nCancel').onclick = hideSheet;
 $('nSave').onclick = () => {
   const err = m => { $('nErr').textContent = m; $('nErr').style.display='block'; $('newSheet').querySelector('.body').scrollTop = 0; };
   const title = $('nTitle').value.trim();
-  const members = nMem.filter(m=>m.on).map(m=>({name:m.name, on:true}));
+  const members = nMem.map(m=>({name:m.name, on:true}));
   if(!title) return err('정산 이름을 넣어주세요.');
   if(!members.length) return err('함께 하는 사람을 한 명 이상 넣어주세요.');
   const t = {id:rid(), title, date:$('nDate').value || today(), desc:$('nDesc').value.trim(), members,

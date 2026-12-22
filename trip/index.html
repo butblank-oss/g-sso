@@ -134,6 +134,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .addline .uline{font-size:16px;padding:6px 0}
 textarea.memo{width:100%;border:0;border-bottom:2px solid var(--border);background:none;padding:6px 0;font-size:16px;line-height:24px;resize:none;outline:none;border-radius:0;min-height:36px;overflow:hidden}
 textarea.memo:focus{border-color:var(--primary)}
+textarea.paste{width:100%;border:1.5px solid var(--border);border-radius:12px;background:none;padding:12px;font-size:15px;line-height:22px;resize:vertical;outline:none}
+textarea.paste:focus{border-color:var(--primary)}
 .memo-ro{font-size:16px;line-height:24px;color:var(--text-2);white-space:pre-wrap}
 .err{color:var(--error);font-size:15px;font-weight:600;margin-bottom:12px;display:none}
 
@@ -241,7 +243,7 @@ textarea.memo:focus{border-color:var(--primary)}
 
     <section class="card">
       <div class="ct"><h2>지출 내역</h2><small id="listHint">눌러서 고치기</small></div>
-      <button class="btn2" id="ocrOpen" style="margin-bottom:8px">캡쳐 사진으로 한 번에 추가</button>
+      <button class="btn2" id="ocrOpen" style="margin-bottom:8px">캡쳐·결제 문자로 한 번에 추가</button>
       <div id="list"></div>
     </section>
 
@@ -322,10 +324,17 @@ textarea.memo:focus{border-color:var(--primary)}
 <!-- 사진으로 추가 시트 -->
 <div class="sheet" id="ocrSheet" role="dialog" aria-modal="true">
   <div class="sb">
-    <h3>캡쳐 사진으로 추가</h3>
+    <h3>한 번에 추가</h3>
     <div id="ocrStart">
-      <p class="cap" style="margin-top:0;font-size:16px;line-height:24px;color:var(--text-2)">은행·카드 앱의 결제 내역 화면을 캡쳐해서 여러 장 한 번에 골라주세요. 가게 이름과 금액을 읽어서 목록으로 보여드려요.</p>
-      <p class="cap">사진은 이 폰 안에서만 읽어요. 처음 한 번은 글자 읽기 도구를 받느라 인터넷 연결이 필요하고 10초쯤 더 걸려요.</p>
+      <div class="field">
+        <label for="pasteIn">결제 문자·알림 붙여넣기</label>
+        <textarea class="paste" id="pasteIn" rows="5" placeholder="예:&#10;강릉초당순두부 -38,000원&#10;GS주유소 -52,000원&#10;안목해변카페 -21,500원"></textarea>
+        <button class="btn2" id="pasteGo" style="margin-top:12px">붙여넣은 내역 뽑아오기</button>
+      </div>
+      <div class="field" style="margin-bottom:8px">
+        <label>결제 내역 캡쳐 사진</label>
+        <p class="cap" style="margin-top:0">은행·카드 앱의 결제 내역 화면을 캡쳐해서 여러 장 한 번에 골라주세요. 사진은 이 폰 안에서만 읽어요. 처음 한 번은 글자 읽기 도구를 받느라 인터넷 연결이 필요해요.</p>
+      </div>
       <input type="file" id="ocrFile" accept="image/*" multiple style="display:none">
     </div>
     <div id="ocrBusy" style="display:none">
@@ -804,7 +813,7 @@ function guessCat(s){
   if(/택시|톨|하이패스|주차|티머니|KTX|SRT|코레일|버스|지하철|교통/.test(s)) return 'move';
   if(/카페|커피|스타벅스|투썸|메가|빽다방|이디야|컴포즈|던킨|베이커리|음료|공차/.test(s)) return 'drink';
   if(/편의점|이마트24|GS25|CU|씨유|세븐일레븐|미니스톱|네컷|입장|매표/.test(s)) return 'etc';
-  if(/식당|집|국밥|피자|치킨|배달|요기요|떡갈비|할매|횟집|분식|호떡|밥|면|고기|갈비|한식|중식|일식|김밥|버거/.test(s)) return 'food';
+  if(/식당|집|국밥|피자|치킨|닭|강정|배달|요기요|떡갈비|할매|횟집|회센터|분식|호떡|밥|면|국수|고기|갈비|두부|탕|찌개|순대|족발|보쌈|한식|중식|일식|양식|김밥|버거|초밥|돈까스|돈가스|마라|베이글|빵|도넛|떡볶이|맥도날드|롯데리아|맘스터치|서브웨이/.test(s)) return 'food';
   return 'etc';
 }
 
@@ -820,18 +829,54 @@ function ocrStep(step){
   $('ocrBusy').style.display = step==='busy' ? '' : 'none';
   $('ocrResult').style.display = step==='result' ? '' : 'none';
   $('ocrPick').disabled = step==='busy';
-  if(step!=='result') $('ocrPick').textContent = '사진 고르기';
+  if(step!=='result') $('ocrPick').textContent = '캡쳐 사진 고르기';
 }
 function openOcr(){
   if(closed()) return;
   ocrItems = []; ocrPayer = active()[0];
-  ocrStep('start'); showSheet($('ocrSheet'));
+  $('pasteIn').value = ''; ocrStep('start'); showSheet($('ocrSheet'));
 }
 $('ocrOpen').onclick = openOcr;
 $('ocrClose').onclick = hideSheet;
 $('ocrPick').onclick = () => {
   if($('ocrResult').style.display !== 'none') return addOcr();
   $('ocrFile').value = ''; $('ocrFile').click();
+};
+function ocrCollect(r, seen, sDay){
+  const inImage = new Set();
+  r.items.forEach(it => {
+    const key = it.name.replace(/\s/g,'') + '|' + it.amount;
+    if(seen.has(key) && !inImage.has(key)) return;      // 앞 사진과 겹친 부분
+    seen.add(key); inImage.add(key);
+    const hint = it.hint && !it.name.includes(it.hint) && !it.hint.includes(it.name) ? it.hint : '';
+    const byName = guessCat(it.name);
+    const otherDay = sDay && it.day && it.day !== sDay;
+    ocrItems.push({memo: hint ? `${it.name} (${hint})` : it.name, amount: it.amount,
+      cat: byName !== 'etc' ? byName : guessCat(hint), income: it.income, otherDay,
+      on: !it.income && !otherDay});
+  });
+}
+// 카드 결제 문자처럼 부호 없는 금액도 읽기
+function parsePaste(text){
+  const items = [];
+  text.split('\n').map(l => l.replace(/[—–~]/g,'-').trim()).filter(Boolean).forEach(l => {
+    if(/취소/.test(l)) return;
+    const r = parseOcr(l); if(r.items.length){ items.push(...r.items); return; }
+    l = l.replace(/(누적|잔액|한도)\s*[\d,]+\s*원?/g,' ');
+    const m = l.match(/(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원/); if(!m) return;
+    let name = l.replace(m[0],' ').replace(/\[[^\]]*\]|\([^)]*카드[^)]*\)|[가-힣A-Za-z]*카드\s*\(\d+\)|[가-힣]\*+[가-힣]?|\(\s*\)/g,' ')
+      .replace(/\d{1,2}[\/.]\d{1,2}|\d{1,2}:\d{2}|승인|일시불|체크|결제|사용|국내|해외|\*+|\d+개월/g,' ')
+      .replace(/[^가-힣A-Za-z0-9()&\s]/g,' ').replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').trim();
+    name = name.split(' ').filter(t => !/^(신한|국민|KB|현대|삼성|롯데|하나|우리|농협|NH|비씨|BC|카카오|토스|씨티|님|\d+)$/.test(t) && !/^[가-힣]{1}\*[가-힣]?$/.test(t) && !/님$/.test(t)).join(' ').trim();
+    if(/[가-힣A-Za-z]{2,}/.test(name)) items.push({name, amount:+m[1].replace(/,/g,''), income:false, hint:'', day:null});
+  });
+  return {items};
+}
+$('pasteGo').onclick = () => {
+  const t = $('pasteIn').value.trim(); if(!t) return toast('결제 문자나 알림을 붙여넣어 주세요');
+  ocrItems = []; ocrCollect(parsePaste(t), new Set(), null);
+  if(!ocrItems.length) return toast('금액이 있는 줄을 찾지 못했어요');
+  drawOcr(); ocrStep('result');
 };
 $('ocrFile').onchange = async () => {
   const files = [...$('ocrFile').files]; if(!files.length) return;
@@ -846,18 +891,7 @@ $('ocrFile').onchange = async () => {
       $('ocrMsg').textContent = `${files.length}장 중 ${i+1}번째 사진을 읽고 있어요`;
       const {data} = await w.recognize(files[i]);
       const r = parseOcr(data.text, {day}); day = r.day;
-      const inImage = new Set();
-      r.items.forEach(it => {
-        const key = it.name.replace(/\s/g,'') + '|' + it.amount;
-        if(seen.has(key) && !inImage.has(key)) return;      // 앞 사진과 겹친 부분
-        seen.add(key); inImage.add(key);
-        const hint = it.hint && !it.name.includes(it.hint) && !it.hint.includes(it.name) ? it.hint : '';
-        const byName = guessCat(it.name);
-        const otherDay = sDay && it.day && it.day !== sDay;
-        ocrItems.push({memo: hint ? `${it.name} (${hint})` : it.name, amount: it.amount,
-          cat: byName !== 'etc' ? byName : guessCat(hint), income: it.income, otherDay,
-          on: !it.income && !otherDay});
-      });
+      ocrCollect(r, seen, sDay);
       setBar(i+1);
     }
     drawOcr(); ocrStep('result');

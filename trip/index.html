@@ -820,13 +820,14 @@ function drawOcr(){
     const it = ocrItems[+row.dataset.i];
     row.querySelector('select').value = it.cat;
     row.querySelector('select').onchange = e => { it.cat = e.target.value; };
-    row.querySelector('.check').onclick = () => { it.on = !it.on; drawOcr(); };
+    row.querySelector('.check').onclick = e => { it.on = !it.on; row.classList.toggle('off', !it.on); e.currentTarget.textContent = it.on ? '✓' : ''; ocrSum(); };
     row.querySelector('.memoIn').oninput = e => { it.memo = e.target.value; };
     row.querySelector('.amtIn').oninput = e => { const v = e.target.value.replace(/[^0-9]/g,''); it.amount = +v; e.target.value = v ? (+v).toLocaleString('ko-KR') : ''; ocrSum(); };
   });
-  chipRow($('ocrPay'), active().map(n=>[n,n]), v=>ocrPayer===v, v=>{ ocrPayer=v; drawOcr(); });
+  drawOcrPay();
   ocrSum();
 }
+function drawOcrPay(){ chipRow($('ocrPay'), active().map(n=>[n,n]), v=>ocrPayer===v, v=>{ ocrPayer=v; drawOcrPay(); }); }
 function ocrSum(){
   const sel = ocrItems.filter(it => it.on && it.amount);
   const tot = sel.reduce((a,it)=>a+it.amount,0);

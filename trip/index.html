@@ -134,6 +134,22 @@
   .acc input:disabled{border-color:transparent;color:var(--text)}
   .mini{border:0;background:#F2F4F6;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0}
 
+  .ocr-row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .ocr-row:last-child{border-bottom:0}
+  .ocr-row .mid{flex:1;min-width:0}
+  .ocr-row input{width:100%;border:0;border-bottom:1.5px solid transparent;padding:2px 0;font-size:16px;font-weight:600;
+    font-family:inherit;outline:none;border-radius:0;background:none;color:var(--text)}
+  .ocr-row input:focus{border-color:var(--primary)}
+  .ocr-row .amtIn{text-align:right;width:96px;font-weight:700}
+  .ocr-row .sub{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+  .ocr-row select{border:0;background:#F2F4F6;border-radius:8px;padding:4px 6px;font-size:13px;font-weight:600;font-family:inherit;color:var(--text)}
+  .ocr-row.off .mid,.ocr-row.off .amtIn{opacity:.4}
+  .tag{font-size:12px;font-weight:700;color:var(--sub);background:#F2F4F6;border-radius:6px;padding:3px 6px}
+  .tag.warn{color:#C2410C;background:#FFF4E5}
+  .ocr-row .check{margin-top:2px}
+  .ocr-row:not(.off) .check{background:var(--primary);border-color:var(--primary)}
+  .progress{height:6px;background:#F2F4F6;border-radius:3px;overflow:hidden;margin-top:12px}
+  .progress div{height:100%;background:var(--primary);width:0;transition:width .3s}
   .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#333D4B;color:#fff;
     padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;
     max-width:calc(100% - 40px)}
@@ -195,6 +211,7 @@
 
     <section class="card">
       <h2>지출 내역 <small id="listHint">눌러서 고치기</small></h2>
+      <button class="btn ghost" id="ocrOpen" style="margin-bottom:8px">캡쳐 사진으로 한 번에 추가</button>
       <div id="list"></div>
     </section>
 
@@ -274,7 +291,34 @@
   </div>
 </div>
 
+<!-- 사진으로 추가 시트 -->
+<div class="sheet" id="ocrSheet" role="dialog" aria-modal="true">
+  <div class="body">
+    <h3>캡쳐 사진으로 추가</h3>
+    <div id="ocrStart">
+      <p class="hint" style="margin-top:0">은행·카드 앱의 결제 내역 화면을 캡쳐해서 여러 장 한 번에 골라주세요. 가게 이름과 금액을 읽어서 목록으로 보여드려요.</p>
+      <p class="hint">사진은 이 폰 안에서만 읽고 어디에도 올라가지 않아요. 처음 한 번은 글자 읽기 도구를 받느라 10초쯤 더 걸려요.</p>
+      <input type="file" id="ocrFile" accept="image/*" multiple style="display:none">
+    </div>
+    <div id="ocrBusy" style="display:none">
+      <div style="font-size:16px;font-weight:700" id="ocrMsg">읽는 중이에요</div>
+      <div class="progress"><div id="ocrBar"></div></div>
+    </div>
+    <div id="ocrResult" style="display:none">
+      <div class="hint" style="margin:0 0 4px" id="ocrSummary"></div>
+      <div id="ocrList"></div>
+      <div class="field" style="margin-top:20px"><label>누가 결제했나요</label><div class="chips" id="ocrPay"></div>
+        <div class="hint">추가한 뒤에 한 건씩 눌러서 결제자나 나눌 사람을 바꿀 수 있어요.</div></div>
+    </div>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="ocrPick">사진 고르기</button>
+    <button class="btn ghost" id="ocrClose">닫기</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 
 <script>
 const CATS = {
@@ -432,6 +476,7 @@ function renderDetail(){
   if(ro) $('doneWhen').textContent = `${fmtWhen(S.closedAt)}에 완료했어요. 내역은 잠겨 있어요.`;
   $('closeCard').style.display = ro ? 'none' : '';
   $('memEdit').style.display = ro ? 'none' : '';
+  $('ocrOpen').style.display = ro ? 'none' : '';
   $('listHint').textContent = ro ? '' : '눌러서 고치기';
   $('trHint').textContent = ro ? '' : '보낸 뒤 동그라미 체크';
   const fab = $('fab'); fab.textContent = '지출 추가'; fab.style.display = ro ? 'none' : ''; fab.onclick = () => openSheet();
@@ -660,6 +705,142 @@ $('copyText').onclick = () => withLink(link => {
   ];
   copy(lines.join('\n'), '정산 문구를 복사했어요. 단톡방에 붙여넣어 주세요.');
 });
+
+/* ---------- 캡쳐 사진 글자 읽기 ---------- */
+// 화면 글자 -> 지출 후보 목록
+function parseOcr(text, ctx){
+  ctx = ctx || {};
+  const AMT = /([+\-])\s?(\d{1,3}(?:[,.]\d{3})+|\d{1,6})\s*(원|윈|웬|8)?\s*$/;
+  const ANY = /[+\-]?\s?\d{1,3}(?:[,.]\d{3})+\s*원?|\d+\s*원/g;
+  const lines = text.split('\n').map(l => l.replace(/[—–~]/g,'-').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out = [];
+  let day = ctx.day || null;
+  const isSource = s => /(계좌|카드|체크|페이|pay|Pay|은행)/.test(s);
+  const cleanHint = s => s.replace(/\d{1,2}:\d{2}\s*[|ㅣl]?\s*/,'').replace(/\s*[\d,]{3,}\s*\S?\s*$/,'').replace(/[^가-힣A-Za-z0-9()\s]/g,' ').replace(/\s+/g,' ').trim();
+  const stopHint = s => /요일|^\d{1,2}\.\d{1,2}\s|채우기|보내기|받기|캐시백/.test(s);
+  for(let i=0;i<lines.length;i++){
+    let l = lines[i];
+    const dh = l.match(/(\d{1,2})\s*일\s*[월화수목금토일]\s*요일/); if(dh){ day = +dh[1]; }
+    const ds = l.match(/^(\d{1,2})\.(\d{1,2})\s+/); if(ds){ day = +ds[2]; l = l.slice(ds[0].length); }
+    const m = l.match(AMT); if(!m) continue;
+    if((l.match(ANY)||[]).length > 1) continue;            // 달력 합계처럼 금액이 둘 이상인 줄
+    let name = l.slice(0, m.index).trim();
+    name = name.split(' ').filter((t,k,arr) => !(k===0 && arr.length>1 && !/[가-힣]/.test(t) && t.length<=3)).join(' ');
+    name = name.replace(/^[^가-힣A-Za-z0-9(]+/,'').replace(/[_|”"'`]+$/,'').replace(/[@©®]/g,'').trim();
+    if(!/[가-힣A-Za-z]{2,}/.test(name)) continue;            // 이름 없는 합계 줄
+    const amount = +m[2].replace(/[,.]/g,'');
+    if(!amount) continue;
+    const hints = [];
+    for(let k=i+1;k<lines.length && k<=i+3;k++){
+      if(AMT.test(lines[k]) && !/\d{1,2}:\d{2}/.test(lines[k])) break;
+      if(stopHint(lines[k])) break;
+      const h = cleanHint(lines[k]); if(h && !isSource(h) && /^[가-힣A-Za-z0-9() ]+$/.test(h) && /[가-힣]{2,}/.test(h) && h.length<=20) hints.push(h);
+    }
+    out.push({name, amount, income: m[1]==='+', hint: hints.join(' '), day});
+  }
+  return {items: out, day};
+}
+function guessCat(s){
+  if(/렌트|렌터카|쏘카|그린카/.test(s)) return 'rent';
+  if(/주유|석유|오일|에너지|SK에너지|GS칼텍스|충전소/.test(s)) return 'fuel';
+  if(/택시|톨|하이패스|주차|티머니|KTX|SRT|코레일|버스|지하철|교통/.test(s)) return 'move';
+  if(/카페|커피|스타벅스|투썸|메가|빽다방|이디야|컴포즈|던킨|베이커리|음료|공차/.test(s)) return 'drink';
+  if(/편의점|이마트24|GS25|CU|씨유|세븐일레븐|미니스톱|네컷|입장|매표/.test(s)) return 'etc';
+  if(/식당|집|국밥|피자|치킨|배달|요기요|떡갈비|할매|횟집|분식|호떡|밥|면|고기|갈비|한식|중식|일식|김밥|버거/.test(s)) return 'food';
+  return 'etc';
+}
+
+let ocrWorker = null, ocrItems = [], ocrPayer = null;
+async function getWorker(){
+  if(ocrWorker) return ocrWorker;
+  if(!window.Tesseract) throw new Error('도구를 못 받았어요');
+  ocrWorker = await Tesseract.createWorker(['kor','eng'], 1);
+  return ocrWorker;
+}
+function ocrStep(step){
+  $('ocrStart').style.display = step==='start' ? '' : 'none';
+  $('ocrBusy').style.display = step==='busy' ? '' : 'none';
+  $('ocrResult').style.display = step==='result' ? '' : 'none';
+  $('ocrPick').disabled = step==='busy';
+  if(step!=='result') $('ocrPick').textContent = '사진 고르기';
+}
+function openOcr(){
+  if(closed()) return;
+  ocrItems = []; ocrPayer = active().includes('지쏘') ? '지쏘' : active()[0];
+  ocrStep('start'); showSheet($('ocrSheet'));
+}
+$('ocrOpen').onclick = openOcr;
+$('ocrClose').onclick = hideSheet;
+$('ocrPick').onclick = () => {
+  if($('ocrResult').style.display !== 'none') return addOcr();
+  $('ocrFile').value = ''; $('ocrFile').click();
+};
+$('ocrFile').onchange = async () => {
+  const files = [...$('ocrFile').files]; if(!files.length) return;
+  ocrStep('busy');
+  const setBar = (done) => { $('ocrBar').style.width = Math.round(done/files.length*100)+'%'; };
+  try{
+    $('ocrMsg').textContent = '글자 읽기 도구를 준비하고 있어요'; setBar(0);
+    const w = await getWorker();
+    const sDay = +((S.date||'').split('-')[2]) || null;
+    const seen = new Set(); let day = null; ocrItems = [];
+    for(let i=0;i<files.length;i++){
+      $('ocrMsg').textContent = `${files.length}장 중 ${i+1}번째 사진을 읽고 있어요`;
+      const {data} = await w.recognize(files[i]);
+      const r = parseOcr(data.text, {day}); day = r.day;
+      const inImage = new Set();
+      r.items.forEach(it => {
+        const key = it.name.replace(/\s/g,'') + '|' + it.amount;
+        if(seen.has(key) && !inImage.has(key)) return;      // 앞 사진과 겹친 부분
+        seen.add(key); inImage.add(key);
+        const hint = it.hint && !it.name.includes(it.hint) && !it.hint.includes(it.name) ? it.hint : '';
+        const byName = guessCat(it.name);
+        const otherDay = sDay && it.day && it.day !== sDay;
+        ocrItems.push({memo: hint ? `${it.name} (${hint})` : it.name, amount: it.amount,
+          cat: byName !== 'etc' ? byName : guessCat(hint), income: it.income, otherDay,
+          on: !it.income && !otherDay});
+      });
+      setBar(i+1);
+    }
+    drawOcr(); ocrStep('result');
+  }catch(e){
+    ocrStep('start'); toast('사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해주세요.');
+  }
+};
+function drawOcr(){
+  const opts = Object.entries(CATS).map(([k,c]) => `<option value="${k}">${c.name}</option>`).join('');
+  $('ocrList').innerHTML = ocrItems.length ? ocrItems.map((it,i) => `<div class="ocr-row ${it.on?'':'off'}" data-i="${i}">
+    <button class="check" aria-label="넣기">${it.on?'✓':''}</button>
+    <div class="mid"><input class="memoIn" value="${esc(it.memo)}" aria-label="내용">
+      <div class="sub"><select aria-label="분류">${opts}</select>
+      ${it.income?'<span class="tag warn">들어온 돈</span>':''}${it.otherDay?'<span class="tag warn">다른 날짜</span>':''}</div></div>
+    <input class="amtIn" inputmode="numeric" value="${it.amount.toLocaleString('ko-KR')}" aria-label="금액"></div>`).join('')
+    : '<div class="empty">금액이 있는 결제 내역을 찾지 못했어요. 결제 목록이 보이는 화면으로 다시 캡쳐해 주세요.</div>';
+  $('ocrList').querySelectorAll('.ocr-row').forEach(row => {
+    const it = ocrItems[+row.dataset.i];
+    row.querySelector('select').value = it.cat;
+    row.querySelector('select').onchange = e => { it.cat = e.target.value; };
+    row.querySelector('.check').onclick = () => { it.on = !it.on; drawOcr(); };
+    row.querySelector('.memoIn').oninput = e => { it.memo = e.target.value; };
+    row.querySelector('.amtIn').oninput = e => { const v = e.target.value.replace(/[^0-9]/g,''); it.amount = +v; e.target.value = v ? (+v).toLocaleString('ko-KR') : ''; ocrSum(); };
+  });
+  chipRow($('ocrPay'), active().map(n=>[n,n]), v=>ocrPayer===v, v=>{ ocrPayer=v; drawOcr(); });
+  ocrSum();
+}
+function ocrSum(){
+  const sel = ocrItems.filter(it => it.on && it.amount);
+  const tot = sel.reduce((a,it)=>a+it.amount,0);
+  const off = ocrItems.length - sel.length;
+  $('ocrSummary').textContent = `${ocrItems.length}건을 찾았어요. 넣지 않을 건 동그라미를 눌러 빼주세요.` + (off ? ` (지금 ${off}건 빠짐)` : '');
+  $('ocrPick').textContent = sel.length ? `${sel.length}건 추가 (${won(tot)})` : '추가할 건을 골라주세요';
+}
+function addOcr(){
+  const sel = ocrItems.filter(it => it.on && it.amount);
+  if(!sel.length) return toast('추가할 건을 골라주세요');
+  const base = Date.now();
+  sel.forEach((it,i) => S.expenses.push({id:'e'+(base+i), cat:it.cat, amount:it.amount, memo:it.memo.trim(), payer:ocrPayer, split:'all'}));
+  save(); hideSheet(); toast(`${sel.length}건을 추가했어요`);
+}
 
 let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2400); }
 
